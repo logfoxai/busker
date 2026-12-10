@@ -1266,29 +1266,12 @@ test('reduced motion draws the still frame once the mock has a size', (assert) =
     Object.defineProperty(root, 'clientWidth', {get: () => (laidOut ? 400 : 0), configurable: true});
     Object.defineProperty(root, 'clientHeight', {get: () => (laidOut ? 400 : 0), configurable: true});
 
-    const resizeObservers: FakeResizeObserver[] = [];
+    const queued: FrameRequestCallback[] = [];
     const realMatchMedia = window.matchMedia;
 
-    class FakeResizeObserver implements ResizeObserver {
-
-        private readonly callback: ResizeObserverCallback;
-
-        constructor(callback: ResizeObserverCallback) {
-            this.callback = callback;
-            resizeObservers.push(this);
-        }
-
-        observe(): void {}
-        unobserve(): void {}
-        disconnect(): void {}
-
-        fire(): void {
-            this.callback([], this);
-        }
-
-    }
-
-    globalThis.ResizeObserver = FakeResizeObserver;
+    globalThis.IntersectionObserver = FakeObserver;
+    globalThis.requestAnimationFrame = (cb: FrameRequestCallback): number => queued.push(cb);
+    globalThis.cancelAnimationFrame = (): void => {};
     window.matchMedia = (query: string): MediaQueryList => {
         const list = realMatchMedia.call(window, query);
 
@@ -1304,7 +1287,8 @@ test('reduced motion draws the still frame once the mock has a size', (assert) =
     });
 
     laidOut = true;
-    for (const observer of resizeObservers) observer.fire();
+    window.dispatchEvent(new Event('scroll'));
+    for (const cb of queued.splice(0)) cb(0);
 
     const cursor = root.querySelector<HTMLElement>('[data-cursor]');
 
