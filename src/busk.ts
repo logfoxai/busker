@@ -645,6 +645,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         resizeGeneration += 1;
         resizing = false;
         observer?.disconnect();
+        stillFrameObserver?.disconnect();
         hint?.destroy();
         root.removeEventListener('click', stopScriptedClickBubble);
         root.removeEventListener('click', onClick);
@@ -670,8 +671,17 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         root.addEventListener('click', onClick);
     }
 
-    if (reducedMotion) {
-        render(routine.freezeAt ?? 0);
+    // The still frame is measured, so draw it once the mock has a size and again whenever that changes.
+    const stillFrameObserver = reducedMotion
+        ? new ResizeObserver(() => {
+            if (root.clientWidth === 0 || root.clientHeight === 0) return;
+            remeasureScript();
+            render(routine.freezeAt ?? 0);
+        })
+        : undefined;
+
+    if (stillFrameObserver) {
+        stillFrameObserver.observe(root);
     } else {
         render(elapsed);
     }

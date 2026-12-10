@@ -49,6 +49,6 @@ Calling `pause()` only holds until the next scroll, because busker re-checks vis
 
 ## Reduced motion
 
-Under `prefers-reduced-motion: reduce` there is no loop, no cursor, and no observer. Busker renders the [`freezeAt`](./api-reference.md#routine) frame once and leaves it there. Use `{ run }` steps or your own init code to match that frame in the DOM. Click targets are still wired, so the mock stays clickable &mdash; it just never moves on its own.
+Under `prefers-reduced-motion: reduce` there is no loop and no cursor. Busker renders the [`freezeAt`](./api-reference.md#routine) frame once the mock has a size, redraws it when that size changes, and otherwise leaves it there. Use `{ run }` steps or your own init code to match that frame in the DOM. Click targets are still wired, so the mock stays clickable &mdash; it just never moves on its own.
 
 ← [Click-driven routines](./routines.md) &middot; Next: [Styling](./styling.md)
