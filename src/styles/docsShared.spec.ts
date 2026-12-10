@@ -17,7 +17,8 @@ test('guide site footer is a Starlight override with GitHub and MIT', (assert) =
     assert.equal(site.includes('MIT'), true);
     assert.equal(site.includes('discord.gg/'), false);
     assert.equal(site.includes('MaintainedByLogfox'), true);
-    assert.equal(maintained.includes('logfox.ai/open-source'), true);
+    assert.equal(maintained.includes('https://logfox.ai'), true);
+    assert.equal(maintained.includes('open-source'), false);
 });
 
 test('custom pages are Astro, not collection MDX', (assert) => {
