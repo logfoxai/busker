@@ -1,9 +1,11 @@
 ---
 import {Icon} from '@astrojs/starlight/components';
+import MaintainedByLogfox from './MaintainedByLogfox.astro';
 import './site-footer.css';
 ---
 
-<div class="site-footer not-content">
+<div class="site-footer-wrap not-content">
+<div class="site-footer">
 	<a href="/" class="site-footer__lockup" aria-label="busker home">
 		<img class="site-footer__logo site-footer__logo--light" src="/busker-lockup-light.svg" alt="" />
 		<img class="site-footer__logo site-footer__logo--dark" src="/busker-lockup-dark.svg" alt="busker" />
@@ -22,6 +24,8 @@ import './site-footer.css';
 			MIT
 		</a>
 	</nav>
+</div>
+<MaintainedByLogfox />
 </div>
 
 <style>
