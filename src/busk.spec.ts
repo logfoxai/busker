@@ -1244,6 +1244,60 @@ test('resize pauses playback until the viewport settles', (assert) => {
 
 });
 
+test('reduced motion draws the still frame once the mock has a size', (assert) => {
+
+    document.body.innerHTML = `
+        <div id="root">
+            <button class="marker">x</button>
+            <span data-cursor></span>
+        </div>
+    `;
+
+    const root = document.getElementById('root');
+    const marker = root?.querySelector<HTMLElement>('.marker');
+
+    if (!root || !marker) throw new Error('no root');
+
+    let laidOut = false;
+    const box = (rect: DOMRect): DOMRect => (laidOut ? rect : new DOMRect(0, 0, 0, 0));
+
+    root.getBoundingClientRect = (): DOMRect => box(new DOMRect(0, 0, 400, 400));
+    marker.getBoundingClientRect = (): DOMRect => box(new DOMRect(100, 50, 80, 20));
+    Object.defineProperty(root, 'clientWidth', {get: () => (laidOut ? 400 : 0), configurable: true});
+    Object.defineProperty(root, 'clientHeight', {get: () => (laidOut ? 400 : 0), configurable: true});
+
+    const queued: FrameRequestCallback[] = [];
+    const realMatchMedia = window.matchMedia;
+
+    globalThis.IntersectionObserver = FakeObserver;
+    globalThis.requestAnimationFrame = (cb: FrameRequestCallback): number => queued.push(cb);
+    globalThis.cancelAnimationFrame = (): void => {};
+    window.matchMedia = (query: string): MediaQueryList => {
+        const list = realMatchMedia.call(window, query);
+
+        Object.defineProperty(list, 'matches', {value: query.includes('reduce')});
+
+        return list;
+    };
+
+    const show = busk(root, {
+        motion: TEST_MOTION,
+        steps: [{click: '.marker'}],
+        freezeAt: 150,
+    });
+
+    laidOut = true;
+    window.dispatchEvent(new Event('scroll'));
+    for (const cb of queued.splice(0)) cb(0);
+
+    const cursor = root.querySelector<HTMLElement>('[data-cursor]');
+
+    assert.equal(cursorPx(cursor?.style.translate ?? ''), [140, 60]);
+    show.destroy();
+    window.matchMedia = realMatchMedia;
+
+});
+
 test('resize coalesces remeasure until the quiet period', (assert) => {
 
     document.body.innerHTML = `

@@ -644,7 +644,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         resizeQuietRafInner = 0;
         resizeGeneration += 1;
         resizing = false;
-        observer?.disconnect();
+        observer.disconnect();
         hint?.destroy();
         root.removeEventListener('click', stopScriptedClickBubble);
         root.removeEventListener('click', onClick);
@@ -670,32 +670,27 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         root.addEventListener('click', onClick);
     }
 
-    if (reducedMotion) {
-        render(routine.freezeAt ?? 0);
-    } else {
-        render(elapsed);
-    }
+    // Reduced motion holds the playhead at `freezeAt`: `play()` never advances it, and the viewport sync below
+    // redraws that frame once the mock has a size.
+    if (reducedMotion) elapsed = routine.freezeAt ?? 0;
+    render(elapsed);
 
     root.classList.add('busker');
 
-    const observer = reducedMotion
-        ? undefined
-        : new IntersectionObserver(
-            () => {
-                syncViewportPlayback();
-            },
-            {threshold: [...new Set([0, visibility, 1])]},
-        );
+    const observer = new IntersectionObserver(
+        () => {
+            syncViewportPlayback();
+        },
+        {threshold: [...new Set([0, visibility, 1])]},
+    );
 
-    if (!reducedMotion) {
-        observer?.observe(root);
-        document.addEventListener('visibilitychange', onVisibilityChange);
-        window.addEventListener('scroll', onScroll, {passive: true});
-        window.addEventListener('resize', onResize, {passive: true});
-        window.addEventListener('load', () => scheduleSyncViewportPlayback(true), {once: true});
-        document.fonts?.ready.then(() => scheduleSyncViewportPlayback(true));
-        syncViewportPlayback();
-    }
+    observer.observe(root);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('scroll', onScroll, {passive: true});
+    window.addEventListener('resize', onResize, {passive: true});
+    window.addEventListener('load', () => scheduleSyncViewportPlayback(true), {once: true});
+    document.fonts?.ready.then(() => scheduleSyncViewportPlayback(true));
+    syncViewportPlayback();
 
     return {
         get duration(): number {
