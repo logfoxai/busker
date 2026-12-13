@@ -129,6 +129,14 @@ test('creates the pill on document.body with the default label', (assert) => {
     assert.equal(el.querySelector('[data-explore-hint-face]')?.textContent, EXPLORE_HINT_TEXT);
 });
 
+test('the demo cursor moving over the mock does not pop the pill', (assert) => {
+    const {root, el} = stage();
+
+    hover(root, 100, 200, 'busker');
+
+    assert.equal(el.classList.contains('is-visible'), false);
+});
+
 test('a string config is the label', (assert) => {
     const {el} = stage('Try it yourself');
 

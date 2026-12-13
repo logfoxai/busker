@@ -52,68 +52,53 @@ Turn off the default dot styling so your art shows through:
 }
 ```
 
-Busker only sets `translate` (position) and the `is-*` press/ripple classes on `[data-cursor]`. Size, colour, and artwork are yours.
+Busker only sets `translate` (position) and the `is-*` press/ripple classes on `[data-cursor]`, and keeps it `pointer-events: none` so hit tests see the mock underneath. Size, colour, and artwork are yours.
 
-## Demo hover
+## Demo hover and press
 
-### Why you cannot rely on `:hover` during the show
-
-CSS `:hover` follows the **operating-system pointer**, not whatever is drawn on screen. The demo pointer is `[data-cursor]` with `pointer-events: none` (see `busker.css`) so it never steals clicks or hovers from the mock underneath. While the scripted cursor glides over a button, the visitor's mouse may still be on the hero copy — **no `:hover` on that button**, even though the demo looks like it is hovering there.
-
-Dispatching synthetic `mouseenter` / `mousemove` from JavaScript does **not** reliably turn on `:hover` the way a real pointer move does, and it fights focus, menus, and accessibility. There is no supported way to "just use `:hover`" for the fake cursor without moving the visitor's actual mouse.
-
-### What busker does instead
-
-During the show, busker toggles `is-hover` on the **current step target** when the demo cursor overlaps that element (and through dwell and press for clicks). It does **not** set `is-hover` on every control the cursor passes over — only the wired target for the active step. After [takeover](./taking-over.md) (`.is-aside`), busker clears `is-hover`; only real `:hover` applies.
-
-### How to style it (one rule, not two themes)
-
-**Extend your existing `:hover` selectors** so demo and visitor look identical:
+Write plain `:hover` and `:active`. Busker makes them match the demo cursor too.
 
 ```css
-.my-button:is(:hover, .is-hover) {
+.my-button:hover {
     background: var(--accent-muted);
 }
-```
 
-Use the **same declaration block** you would use for `:hover` alone. Pair nested pieces too (child text, `::after`, compact variants):
-
-```css
-.my-row:is(:hover, .is-hover) .issue-title__text {
-    color: var(--accent-deep);
+.my-button:active {
+    transform: scale(0.96);
 }
 ```
 
-**Do not** add a second block scoped to `.busker:not(.is-aside) … .is-hover` with different colors or opacities. That duplicates hover styling and is the usual reason demo hover looks "off" compared to poking the mock after takeover — two sources of truth drift apart.
+### How the demo cursor hovers
 
-You do **not** need `.is-interactive` in the selector for hover paint; busker only adds `is-interactive` for the pointer cursor and miss hint. Hover pairing belongs on the control's normal class names.
+The drawn cursor acts like a mouse inside the root. Each frame, busker finds the element under it (`document.elementFromPoint`) and, as that element changes, sends it `pointerover` / `pointerout`, `pointerenter` / `pointerleave` on each ancestor up to the root, and `pointermove` while the cursor moves. Every event has `pointerType: 'busker'` and real `clientX` / `clientY`. Busker stops them at the root, so page-level listeners never see them. Elements with `pointer-events: none` are not hit, same as with a real mouse.
 
-After a visitor takes over (`.is-aside`), `:hover` alone is enough; keep `:is(:hover, .is-hover)` anyway so one rule covers both phases.
+The element under the cursor and each of its ancestors up to the root get `is-hover`, the same set `:hover` would match. Things the cursor passes over light up while it is over them. Pointer-driven code in your mock (tooltips on `pointerenter`, a chart that follows `pointermove`) reacts to the demo cursor without any busker-specific wiring.
 
-## Demo press
+While a visitor's real pointer is inside the root, busker leaves its hover, stops sending events, and clears `is-hover`, so only the visitor's `:hover` shows. When the real pointer leaves, busker picks up from whatever is under the drawn cursor. It also lets go of its hover when the show pauses, steps aside, or is destroyed.
 
-While the cursor is down on a click step, busker adds `is-pressing` to `[data-cursor]` and `is-pressed` to **`button`**, **`[data-busker-press]`**, and **`[role="button"].is-interactive`** — the same window as a real `:active` (200ms). Mark chip-style controls with `data-busker-press`. Use `data-busker-no-press` on inline back lines and text links.
+### How `:hover` and `:active` match it
 
-Pair pressed styles the same way as hover:
+When `busk()` mounts, busker walks `document.styleSheets` and edits each rule's selector in place: `:hover` becomes `:is(:hover, .is-hover)` and `:active` becomes `:is(:active, .is-pressed)`. Editing in place keeps cascade order and specificity. It looks inside `@media`, `@layer`, `@supports`, `@container`, and nested rules, rewrites each sheet once per page however many shows mount, and leaves selectors that already mention `.is-hover` or `.is-pressed` alone.
+
+Not covered: cross-origin sheets (their rules cannot be read), sheets added after `busk()` mounts, and styles inside shadow roots. For those, pair the classes yourself: `.my-button:is(:hover, .is-hover)`. `destroy()` leaves rewritten selectors in place; they only match while busker sets the classes.
+
+### Press
+
+While the cursor is down on a click step, busker sends `pointerdown` to the target, adds `is-pressing` to `[data-cursor]` and `is-pressed` to **`button`**, **`[data-busker-press]`**, or **`[role="button"].is-interactive`** for 200ms, then sends `pointerup` and clicks. Mark chip-style controls with `data-busker-press`. Use `data-busker-no-press` on inline back lines and text links. If the step selector hits a child inside a `<button>`, busker walks up to the pressable wrapper for `is-pressed`.
 
 ```css
 .mock-btn {
     transition: background 0.16s ease, box-shadow 0.16s ease; /* not transform — snap press */
 }
 
-.mock-btn:is(:active, .is-pressed) {
+.mock-btn:active {
     transform: scale(0.96);
-    box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.12);
 }
 ```
 
-Chip-style filters and nav items usually only need a darker background, not a scale. Omit `transform` from the base transition so press/release stay sharp. If the step selector hits a child inside a `<button>`, busker walks up to the pressable wrapper for `is-pressed`.
+Omit `transform` from the base transition so press and release stay sharp.
 
-Dropdown fields: put `data-busker-press` on the chip trigger and `data-busker-menu` on the panel. Menu row clicks get demo hover on the row only — not `is-pressed` on the trigger behind them.
-
-### Step target is a child of the visible control
-
-`click` / `clickTargets` selectors often point at a inner node (for example `[data-live-trace="two"]` on a row inside a `<button.mock-logs__trace-drill>`). Busker puts `is-hover` on **that** node, not the outer button. If your `:hover` rule styles a child from the parent (`button:hover .row`), add a demo branch, e.g. `button:has(.row.is-hover) .row`, or pair `:is(:hover, .is-hover)` on the same element that receives `is-hover`.
+Dropdown fields: put `data-busker-press` on the chip trigger and `data-busker-menu` on the panel. Menu row clicks do not press the trigger behind them.
 
 ## Explore hint
 
