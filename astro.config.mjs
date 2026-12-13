@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {defineConfig} from 'astro/config';
 import {unified} from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
@@ -42,6 +43,10 @@ export default defineConfig({
     },
     vite: {
         plugins: [...(isDev ? [devPagefindPlugin()] : [])],
+        // The demo imports the package by name, as readers will; this points it at the source.
+        resolve: {
+            alias: {'@logfox/busker': fileURLToPath(new URL('./src/index.ts', import.meta.url))},
+        },
         // Vite 8 defaults cssMinify to lightningcss, which drops unprefixed
         // backdrop-filter when -webkit- is present — Chromium then skips frost.
         // https://github.com/vitejs/vite/issues/22649

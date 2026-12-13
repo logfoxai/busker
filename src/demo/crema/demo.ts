@@ -1,4 +1,4 @@
-import {busk} from '../../index.js';
+import {busk} from '@logfox/busker';
 import {wireCremaMock} from './mock.js';
 
 export function initCremaDemo(): void {
