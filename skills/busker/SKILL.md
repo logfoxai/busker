@@ -9,7 +9,7 @@ disable-model-invocation: true
 The [README](https://raw.githubusercontent.com/logfoxai/busker/main/README.md) indexes the guides (§ Contents). Read the ones you need before changing a routine.
 
 1. **Do not time page changes.** If a click causes it, use `{ click }` steps and let the real click do it. UI that changes on a timer will drift the first time a pause changes.
-2. **`clickTargets` is the only list of visitor-clickable things.** Each selector gets `is-interactive` and counts for the miss hint. Never hand-maintain a parallel CSS list of `cursor: pointer` selectors.
+2. **`click` steps plus `clickTargets` are the only list of visitor-clickable things.** Every `click` step's selector is clickable already; list in `clickTargets` only what the show never clicks. Each gets `is-interactive` and counts for the miss hint. Never hand-maintain a parallel CSS list of `cursor: pointer` selectors.
 3. **Scenes, modals, and filters are yours.** Busker does not switch views. Wire `click` handlers (or rely on scripted clicks). Use `{ run }` when you need timed code without moving the cursor.
 4. **One step, one job.** `{ click }`, `{ move }`, `{ wait: ms }`, or `{ run }`. A click or move may carry the `wait` that follows it, so the pause is skipped along with the step. Never put glide times on a step.
 5. **Glide timing lives in `motion` on the routine**, not in steps. `motion.glide` (`base`, `perDoubling`) sets time per doubling of distance, with one shared `easing` cubic-bezier.
