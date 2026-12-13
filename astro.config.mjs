@@ -122,7 +122,6 @@ export default defineConfig({
                     label: 'Routines',
                     items: [
                         {label: 'Click-driven routines', slug: 'routines'},
-                        {label: 'compile() helper', slug: 'compile'},
                         {label: 'When a visitor takes over', slug: 'taking-over'},
                     ],
                 },

@@ -29,14 +29,14 @@ After `npm ci`, run **`npm run astro:sync`** once so `.astro/types.d.ts` exists 
 
 | Path | What is in it |
 |---|---|
-| `src/timeline.ts` | The pure part: laying a routine out on a timeline, easing, interpolation, text. |
+| `src/timeline.ts` | The pure part: glide timing, easing, interpolation. |
 | `src/busk.ts` | The DOM part: the loop, clicks, observers, and classes. |
 | `src/types.ts` | The public shape of a routine. |
 | `busker.css` | Optional styling, shipped as-is. |
 | `src/content/docs/` | These guides. Same files serve GitHub and the site. |
 | `assets/` | Brand art. Also the docs site's `publicDir`. |
 
-The split is deliberate: everything that can be tested without a DOM lives in `timeline.ts` and is tested exhaustively. `busk.ts` is tested through [happy-dom](https://github.com/capricorn86/happy-dom) with a hand-driven clock, for the behaviours that only exist in a browser &mdash; a scripted click not being mistaken for a visitor's, a beat firing exactly once per pass, `destroy()` leaving nothing behind.
+The split is deliberate: everything that can be tested without a DOM lives in `timeline.ts` and is tested exhaustively. `busk.ts` is tested through [happy-dom](https://github.com/capricorn86/happy-dom) with a hand-driven clock, for the behaviours that only exist in a browser &mdash; a scripted click not being mistaken for a visitor's, a step firing exactly once per pass, a hidden target being skipped, `destroy()` leaving nothing behind.
 
 ## Docs
 

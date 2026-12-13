@@ -7,6 +7,11 @@ const runCallback = p.custom(
     'must be a function',
 );
 
+const stepCallback = p.custom(
+    (input: unknown): input is (event: unknown) => void => typeof input === 'function',
+    'must be a function',
+);
+
 const gateCallback = p.custom(
     (input: unknown): input is () => boolean => typeof input === 'function',
     'must be a function',
@@ -30,8 +35,21 @@ const moveTarget = p.union(
     'must be a selector string or [x, y] point',
 );
 
-const clickStep = p.object({click: nonEmptyString});
-const moveStep = p.object({move: moveTarget});
+const stepIndex = p.custom(
+    (input: unknown): input is number => Number.isInteger(input) && Number(input) >= 0,
+    'must be a step index',
+);
+
+const clickStep = p.object({
+    click: nonEmptyString,
+    wait: p.optional(nonNegativeNumber),
+    optional: p.optional(p.boolean()),
+});
+const moveStep = p.object({
+    move: moveTarget,
+    wait: p.optional(nonNegativeNumber),
+    optional: p.optional(p.boolean()),
+});
 const waitStep = p.object({wait: nonNegativeNumber});
 const runStep = p.object({run: runCallback});
 
@@ -48,9 +66,13 @@ const cubicBezier = p.custom(
     'must be four finite numbers',
 );
 
+const glideTiming = p.object({
+    base: p.optional(nonNegativeNumber),
+    perDoubling: p.optional(nonNegativeNumber),
+});
+
 const motionConfig = p.object({
-    pxPerSecond: p.optional(nonNegativeNumber),
-    minMoveMs: p.optional(nonNegativeNumber),
+    glide: p.optional(glideTiming),
     dwellMs: p.optional(nonNegativeNumber),
     easing: p.optional(cubicBezier),
 });
@@ -75,7 +97,8 @@ const routine = p.object({
     delay: p.optional(nonNegativeNumber),
     visibility: p.optional(p.number({range: {min: 0, max: 1}})),
     canPlay: p.optional(gateCallback),
-    freezeAt: p.optional(nonNegativeNumber),
+    freezeAt: p.optional(stepIndex),
+    onStep: p.optional(stepCallback),
     exploreHint: p.optional(exploreHint),
 });
 

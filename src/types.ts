@@ -4,52 +4,53 @@ import type {CubicBezier} from './easing.ts';
 export type Point = [number, number];
 
 /**
- * One line in a click-driven script. Each step does exactly one thing; they run
- * in order. Pauses are their own steps so the story stays easy to read.
+ * One line in a click-driven script. Steps run one at a time, in order. A
+ * `click` or `move` whose target is not shown when its turn comes is skipped.
  */
 export type Step =
-    | {click: string}
-    | {move: string | Point}
+    | {
+        click: string;
+        /** Ms to pause after the click before the next step. Skipped with the step. */
+        wait?: number;
+        /** The target is expected to be missing sometimes (e.g. a phone-only control). */
+        optional?: boolean;
+    }
+    | {
+        move: string | Point;
+        /** Ms to pause after the glide before the next step. Skipped with the step. */
+        wait?: number;
+        /** The target is expected to be missing sometimes (e.g. a phone-only control). */
+        optional?: boolean;
+    }
     | {wait: number}
     | {run: () => void};
 
-/** Global cursor motion — not per step. Every glide uses the same speed and easing curve. */
+/** Glide time = `base + perDoubling * log2(1 + distance / 40)`. */
+export interface GlideTiming {
+    /** Ms for a glide of zero distance. Default 200. */
+    base?: number;
+    /** Ms added each time the distance doubles. Default 120. */
+    perDoubling?: number;
+}
+
+/** Global cursor motion — not per step. Every glide uses the same timing and easing curve. */
 export interface MotionConfig {
-    /** Travel speed in pixels per second. Duration = distance ÷ speed. Default 720. */
-    pxPerSecond?: number;
-    /** When distance is ~0, still wait this long (ms). Default 80. */
-    minMoveMs?: number;
-    /** Hover on target before a click step presses. Default 250. */
+    /** How long a glide takes for its distance. */
+    glide?: GlideTiming;
+    /** Hover on target before a click step presses. Default 300. */
     dwellMs?: number;
-    /** CSS cubic-bezier control points for glide easing. Default `[0.4, 0, 0.2, 1]`. */
+    /** CSS cubic-bezier control points for glide easing. Default `[0.36, 0.03, 0.22, 1]`. */
     easing?: CubicBezier;
 }
 
-/** One `{ run }` step after `compile()` — not passed on `Routine`. */
-export interface ScheduledRun {
-    at: number;
-    run: () => void;
-}
-
-/** Timed cursor segment from `{ click }` or `{ move }` steps — not passed on `Routine`. */
-export interface Glide {
-    /** Where to glide. */
-    to: string | Point;
-    /** When the glide starts. */
-    from: number;
-    /** When the cursor arrives. */
-    until: number;
-    /**
-     * Moment to animate a press and fire a `{ click }` step. After `press`, the
-     * cursor freezes at that point and stops tracking `to`.
-     */
-    press?: number;
-    /**
-     * Closes the loop by gliding back to the routine start. `to` is that start
-     * in pixels (the `start` argument to `compile`), not a fraction. The player
-     * re-resolves the routine start instead of treating `to` as a fraction.
-     */
-    returnToStart?: boolean;
+/** What {@link Routine.onStep} hears about: a step starting, being skipped, or firing its click. */
+export interface StepEvent {
+    type: 'start' | 'skip' | 'click';
+    step: Step;
+    /** Position of the step in `steps`. */
+    index: number;
+    /** The step's target. Null when skipped, and for `wait`, `run`, and point moves. */
+    element: HTMLElement | null;
 }
 
 /** The "click to explore" pill that tails the visitor's pointer. */
@@ -65,13 +66,13 @@ export interface ExploreHintConfig {
 }
 
 /**
- * A click-driven show. One clock: `steps` set loop length; `{ run }` handles
- * everything else (mock UI updates in `{ run }` or click handlers). No parallel schedules.
+ * A click-driven show. One clock: `steps` run in order and loop; `{ run }`
+ * handles everything else (mock UI updates in `{ run }` or click handlers).
  */
 export interface Routine {
     /** Script the cursor follows — required. */
     steps: Step[];
-    /** Where the cursor rests before the first beat. Default `[0.5, 0.5]`. */
+    /** Where the cursor rests before the first step. Default `[0.5, 0.5]`. */
     start?: Point;
     /** Cursor glide timing. Same for every click and move step. */
     motion?: MotionConfig;
@@ -97,8 +98,10 @@ export interface Routine {
      * settles). When the condition flips without a scroll, call `play()` / `pause()`.
      */
     canPlay?: () => boolean;
-    /** Frame to hold under `prefers-reduced-motion`. Default 0. */
+    /** Index of the step whose target is hovered under `prefers-reduced-motion`. Default 0. */
     freezeAt?: number;
+    /** Called when a step starts, is skipped, or fires its click. Errors are caught. */
+    onStep?: (event: StepEvent) => void;
     /**
      * A pill that follows the visitor's pointer whenever they hover, inviting
      * them to click. On by default (`true` / default label). Pass `false` to
@@ -110,8 +113,6 @@ export interface Routine {
 }
 
 export interface Busker {
-    /** Loop length in ms. */
-    readonly duration: number;
     /** Start (or resume) the show. */
     play(): void;
     /** Hold the show where it is. */

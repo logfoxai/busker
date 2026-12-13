@@ -43,7 +43,7 @@ test('assertRoutine: rejects invalid steps', (assert) => {
     let message = '';
 
     try {
-        assertRoutine({steps: [{wait: 100, click: '#a'}]});
+        assertRoutine({steps: [{wait: 100, optional: true}]});
     } catch (error) {
         message = error instanceof Error ? error.message : String(error);
     }
