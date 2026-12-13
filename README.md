@@ -59,8 +59,7 @@ Same guides as [busker.logfox.ai](https://busker.logfox.ai). Links are repo-rela
 
 ### Routines
 
-- [Click-driven routines](src/content/docs/routines.md) &mdash; steps, timing, and click targets
-- [`compile()` helper](src/content/docs/compile.md) &mdash; lay out the same script in tests (no parallel schedules on `Routine`)
+- [Click-driven routines](src/content/docs/routines.md) &mdash; steps, skipping, timing, and click targets
 - [When a visitor takes over](src/content/docs/taking-over.md)
 
 ### Reference
