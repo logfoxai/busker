@@ -20,6 +20,8 @@ const HINT_MS = 1500;
 const LOOP_RETURN_MIN_PX = 1;
 /** A loop that skipped every timed step waits this long, so `run` steps don't fire every frame. */
 const EMPTY_LOOP_HOLD_MS = 1000;
+/** A frame that comes late (throttled tab, long task) plays at most this much, so the show resumes instead of skipping ahead. */
+const MAX_FRAME_MS = 100;
 
 /** Steps that have already warned about being skipped, per root, for the life of the page. */
 const warnedSkips = new WeakMap<HTMLElement, Set<number>>();
@@ -538,7 +540,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         if (!playing) return;
 
         try {
-            advance(now - last);
+            advance(Math.min(now - last, MAX_FRAME_MS));
             last = now;
             draw();
         } catch {

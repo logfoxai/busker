@@ -22,11 +22,15 @@ interface Stage {
     show: Busker;
     /** Let the show know it is on screen. */
     startShow(): void;
-    /** Run the loop forward. */
+    /** Run the loop forward, a frame at a time. */
     tick(ms: number): void;
+    /** Deliver one frame `ms` after the last, as a throttled page would. */
+    stall(ms: number): void;
     /** A visitor click, as opposed to one the show made. */
     clickAsVisitor(selector: string): void;
 }
+
+const FRAME_MS = 16;
 
 const observers: FakeObserver[] = [];
 
@@ -125,6 +129,21 @@ function stage(
         showPanel,
         startShow: () => observers[0].fire(),
         tick: (ms): void => {
+            let left = ms;
+
+            do {
+                const step = Math.min(left, FRAME_MS);
+
+                now += step;
+                left -= step;
+
+                const due = queued;
+
+                queued = [];
+                for (const cb of due) cb(now);
+            } while (left > 0);
+        },
+        stall: (ms): void => {
             now += ms;
 
             const due = queued;
@@ -203,11 +222,19 @@ test('the cursor glides back to start at the end of a loop', (assert) => {
     });
 
     const tick = (ms: number): void => {
-        now += ms;
-        const due = queued;
+        let left = ms;
 
-        queued = [];
-        for (const cb of due) cb(now);
+        do {
+            const step = Math.min(left, FRAME_MS);
+
+            now += step;
+            left -= step;
+
+            const due = queued;
+
+            queued = [];
+            for (const cb of due) cb(now);
+        } while (left > 0);
     };
 
     observers[0].fire();
@@ -320,11 +347,19 @@ test('a target an earlier click reveals is measured when its step starts', (asse
     });
 
     const tick = (ms: number): void => {
-        now += ms;
-        const due = queued;
+        let left = ms;
 
-        queued = [];
-        for (const cb of due) cb(now);
+        do {
+            const step = Math.min(left, FRAME_MS);
+
+            now += step;
+            left -= step;
+
+            const due = queued;
+
+            queued = [];
+            for (const cb of due) cb(now);
+        } while (left > 0);
     };
 
     // Start is the root's top-left (happy-dom reports no client size). The row
@@ -495,6 +530,29 @@ test('a loop where every timed step is skipped holds a second before the next lo
 
 });
 
+test('a long stall between frames resumes the loop instead of jumping ahead', (assert) => {
+
+    let runs = 0;
+    const {root, startShow, tick, stall} = stage(() => ({
+        motion: TEST_MOTION,
+        steps: [
+            {run: (): void => {
+                runs += 1;
+            }},
+            {wait: 500},
+            {click: '[data-nav-item="alerts"]'},
+        ],
+    }));
+
+    startShow();
+    tick(0);
+    stall(30_000);
+
+    assert.equal(runs, 1);
+    assert.equal(root.querySelector('[data-panel="list"]')?.classList.contains('is-active'), false);
+
+});
+
 test('onStep traces starts, skips, and clicks with the element involved', (assert) => {
 
     const events: string[] = [];
@@ -638,11 +696,19 @@ test('the cursor follows a target until the press starts, then holds still', (as
     const cursor = root.querySelector<HTMLElement>('[data-cursor]');
     const at = (): Point | null => cursorPx(cursor?.style.translate ?? '');
     const tick = (ms: number): void => {
-        now += ms;
-        const due = queued;
+        let left = ms;
 
-        queued = [];
-        for (const cb of due) cb(now);
+        do {
+            const step = Math.min(left, FRAME_MS);
+
+            now += step;
+            left -= step;
+
+            const due = queued;
+
+            queued = [];
+            for (const cb of due) cb(now);
+        } while (left > 0);
     };
 
     observers[0].fire();
@@ -815,7 +881,7 @@ test('busk does not change which panel is active on init', (assert) => {
 test('a final { run } step runs again when the playhead wraps', (assert) => {
 
     let loops = 0;
-    const {root, startShow, tick, showPanel} = stage((showPanel) => ({
+    const {startShow, tick, showPanel} = stage((showPanel) => ({
         motion: TEST_MOTION,
         steps: [
             ...ROUTINE_STEPS,
@@ -833,8 +899,7 @@ test('a final { run } step runs again when the playhead wraps', (assert) => {
     startShow();
     tick(60_000);
 
-    assert.equal(loops >= 1, true);
-    assert.equal(root.querySelector('[data-panel="home"]')?.classList.contains('is-active'), true);
+    assert.equal(loops >= 2, true);
 
 });
 
