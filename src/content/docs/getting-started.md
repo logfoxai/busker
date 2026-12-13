@@ -45,10 +45,6 @@ if (root) {
             {wait: 2000},
             {click: '[data-nav-item="home"]'},
         ],
-        clickTargets: [
-            '[data-nav-item="home"]',
-            '[data-nav-item="alerts"]',
-        ],
     });
 }
 ```
@@ -57,7 +53,7 @@ That is the whole thing. Each `{ wait }` is a pause; each `{ click }` is a real 
 
 ## 4. Let people play with it
 
-Every selector in `clickTargets` is wired for the visitor too. Click anything the show can click and busker steps aside: the loop stops, the cursor disappears, and the mock is yours. Click something dead and it flashes what *is* clickable.
+Every `click` step's target is wired for the visitor too; add `clickTargets` for anything else they can click. Click anything the show can click and busker steps aside: the loop stops, the cursor disappears, and the mock is yours. Click something dead and it flashes what *is* clickable.
 
 You get that for free &mdash; see [When a visitor takes over](./taking-over.md). By default a "Click to explore" pill tails the visitor's pointer when they hover the mock; pass `exploreHint: false` to turn it off.
 

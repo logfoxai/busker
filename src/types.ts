@@ -77,7 +77,8 @@ export interface Routine {
     /** Cursor glide timing. Same for every click and move step. */
     motion?: MotionConfig;
     /**
-     * Selectors that look clickable and count as hits for the miss hint.
+     * More selectors that look clickable and count as hits for the miss hint.
+     * Every `click` step's selector is included already.
      * Scene changes and other UI state are your handlers' job.
      */
     clickTargets?: string[];

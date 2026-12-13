@@ -14,7 +14,7 @@ busk(root, {
         {click: '[data-close]', wait: 900},
         {run: () => resetApp(root)},
     ],
-    clickTargets: ['[data-nav-item="home"]', '[data-nav-item="alerts"]', '[data-row="p0"]'],
+    clickTargets: ['[data-nav-item="home"]'],
 });
 ```
 
@@ -82,10 +82,10 @@ Progress along the line uses **`easing`**, a CSS-style cubic-bezier. The cursor 
 
 ## Click targets
 
-`clickTargets` is the list of **selectors** that should look clickable and count as hits when a visitor clicks (dead clicks still get the miss hint):
+Every `click` step's selector looks clickable and counts as a hit when a visitor clicks it (dead clicks get the miss hint). Add **`clickTargets`** for anything else a visitor can click that the show does not:
 
 ```typescript
-clickTargets: ['[data-nav-item="alerts"]', '[data-filter]'],
+clickTargets: ['[data-nav-item]', '[data-filter]'],
 ```
 
 Busker does **not** change your UI. Wire `click` handlers (or rely on scripted `{ click }` steps) for navigation, filters, and modals. To reset the mock before the next lap, add a final `{ run: () => … }` step.

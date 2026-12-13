@@ -115,11 +115,16 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     const motion = {...DEFAULT_MOTION, ...routine.motion};
     const glideEase = cubicBezierEasingCached(motion.easing);
     const start = routine.start ?? DEFAULT_START;
-    const clickTargets = routine.clickTargets ?? [];
     const visibility = routine.visibility ?? 1;
     const canPlay = routine.canPlay ?? ((): boolean => true);
     const delayMs = routine.delay ?? 0;
     const steps = routine.steps;
+    const clickTargets = [
+        ...new Set([
+            ...steps.flatMap((step) => ('click' in step ? [step.click] : [])),
+            ...(routine.clickTargets ?? []),
+        ]),
+    ];
 
     /** Skip stacked duplicates (e.g. two view layers) that are hidden but still in layout. */
     function isShown(el: Element): boolean {

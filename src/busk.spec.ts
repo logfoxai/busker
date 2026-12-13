@@ -801,6 +801,24 @@ test('every clickable thing looks clickable', (assert) => {
 
 });
 
+test('click step targets are clickable without listing them in clickTargets', (assert) => {
+
+    const {root, startShow, clickAsVisitor} = stage(() => ({
+        motion: TEST_MOTION,
+        steps: [{click: '[data-row="p0"]'}, {wait: 100}],
+        clickTargets: ['[data-nav-item="alerts"]'],
+    }));
+
+    assert.equal(root.querySelector('[data-row="p0"]')?.classList.contains('is-interactive'), true);
+    assert.equal(root.querySelector('[data-nav-item="alerts"]')?.classList.contains('is-interactive'), true);
+
+    startShow();
+    clickAsVisitor('[data-panel="home"] p');
+
+    assert.equal(root.querySelector('[data-row="p0"]')?.classList.contains('is-hint'), true);
+
+});
+
 test('scripted clicks do not bubble to window listeners that close overlays', (assert) => {
     const dialogFrame = document.createElement('div');
     dialogFrame.className = 'dialog-frame';

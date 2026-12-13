@@ -29,10 +29,6 @@ busk(document.querySelector('.app'), {
         {click: '[data-row="p0"]'},
         {wait: 2600},
     ],
-    clickTargets: [
-        '[data-nav-item="alerts"]',
-        '[data-row="p0"]',
-    ],
 });
 ```
 

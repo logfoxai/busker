@@ -19,12 +19,12 @@ Optional press hints (yours to add):
 | Class | On | When |
 |---|---|---|
 | `busker` | the root | For as long as busker is running. Everything in `busker.css` hangs off it. |
-| `is-interactive` | every `clickTargets` entry | Always. It is what makes clickable things look clickable. |
+| `is-interactive` | every `click` step target and `clickTargets` entry | Always. It is what makes clickable things look clickable. |
 | `is-hover` | the element under the demo cursor and its ancestors | While the demo cursor is over them, the same set `:hover` matches. Busker rewrites your `:hover` rules to match it; see [Styling](./styling.md#demo-hover-and-press). |
 | `is-pressing` | the cursor | For 200ms as it presses. |
 | `is-pressed` | pressable step target | Same 200ms window on `button`, `[data-busker-press]`, or `[role="button"].is-interactive` — not `data-busker-no-press`. Matched by your `:active` rules; see [Styling](./styling.md#press). |
 | `is-ringing` | the cursor | For 500ms &mdash; the ripple outlives the press so the click reads. |
-| `is-hint` | every `clickTargets` entry | For 1.5s after a visitor clicks something dead. |
+| `is-hint` | every `click` step target and `clickTargets` entry | For 1.5s after a visitor clicks something dead. |
 | `is-aside` | the root | Once a visitor has taken over. |
 | `is-visible` | the cursor, the explore hint | While each is showing. The cursor shows only while the show is playing. |
 
