@@ -1,7 +1,6 @@
 import {test} from 'kizu';
 import {GlobalRegistrator} from '@happy-dom/global-registrator';
 import {busk} from './busk.ts';
-import {shouldCloseOnOutsideClick} from './components/searchDialog.ts';
 import {glideDurationMs, PRESS_MS} from './timeline.ts';
 import type {Busker, Point, Routine} from './types.ts';
 
@@ -826,17 +825,7 @@ test('scripted clicks do not bubble to window listeners that close overlays', (a
 
     let searchOpen = true;
     const onWindowClick = (event: MouseEvent): void => {
-        const target = event.target;
-        const targetIsLink =
-            (typeof target === 'object' && target !== null && 'href' in target) ||
-            (target instanceof Element && Boolean(target.closest('a[href]')));
-        if (
-            shouldCloseOnOutsideClick({
-                targetIsLink,
-                targetInDocument: document.body.contains(target as Node),
-                targetInDialogFrame: dialogFrame.contains(target as Node),
-            })
-        ) {
+        if (event.target instanceof Node && !dialogFrame.contains(event.target)) {
             searchOpen = false;
         }
     };

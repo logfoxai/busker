@@ -10,8 +10,6 @@
     ".astro/types.d.ts",
     "src/content.config.ts",
     "src/components/**/*.astro",
-    "src/components/**/*.ts",
-    "src/overrides/**/*.astro",
     "src/pages/**/*.astro",
     "src/**/*.ts"
   ],
@@ -19,7 +17,6 @@
     "dist",
     "node_modules",
     "docs-site",
-    "src/**/*.spec.ts",
-    "src/integrations/**"
+    "src/**/*.spec.ts"
   ]
 }
