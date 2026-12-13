@@ -1,3 +1,4 @@
+import {DEMO_POINTER_TYPE} from './demo-pointer.ts';
 import type {ExploreHintConfig} from './types.ts';
 
 export const EXPLORE_HINT_TEXT = 'Click to explore';
@@ -48,6 +49,11 @@ export interface ExploreHintHostGuard {
     click?: () => boolean;
     /** Ignore pointerleave while layout churns after a scripted press (e.g. modal open). */
     leave?: () => boolean;
+}
+
+/** Touch has no hover to follow, and the demo cursor is not the visitor. */
+function ignoresPointer(event: PointerEvent): boolean {
+    return event.pointerType === 'touch' || event.pointerType === DEMO_POINTER_TYPE;
 }
 
 /** Settle after pop-out; keep ≥ longest transition on `.is-hiding [data-explore-hint-pop]` in busker.css. */
@@ -290,7 +296,7 @@ export function exploreHint(
     };
 
     const onVisiblePointer = (event: PointerEvent): void => {
-        if (gone || event.pointerType === 'touch') return;
+        if (gone || ignoresPointer(event)) return;
         if (!hint.classList.contains('is-visible')) return;
 
         const {clientX: x, clientY: y} = event;
@@ -305,12 +311,12 @@ export function exploreHint(
     };
 
     const onTailMove = (event: PointerEvent): void => {
-        if (gone || event.pointerType === 'touch' || !hint.classList.contains('is-hiding')) return;
+        if (gone || ignoresPointer(event) || !hint.classList.contains('is-hiding')) return;
         schedulePlace(event);
     };
 
-    const onEnter = (): void => {
-        if (gone) return;
+    const onEnter = (event: PointerEvent): void => {
+        if (gone || ignoresPointer(event)) return;
         if (hint.classList.contains('is-hiding')) settle(true);
     };
 
@@ -340,7 +346,7 @@ export function exploreHint(
     };
 
     const onRootMove = (event: PointerEvent): void => {
-        if (gone || event.pointerType === 'touch') return;
+        if (gone || ignoresPointer(event)) return;
 
         if (hint.classList.contains('is-hiding')) return;
 
@@ -356,7 +362,7 @@ export function exploreHint(
     };
 
     const onLeave = (event: PointerEvent): void => {
-        if (gone || event.pointerType === 'touch') return;
+        if (gone || ignoresPointer(event)) return;
 
         const related = event.relatedTarget;
 

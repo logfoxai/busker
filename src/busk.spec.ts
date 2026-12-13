@@ -453,6 +453,32 @@ test('a step whose target is hidden by press time does not click', (assert) => {
 
 });
 
+test('a press whose target goes away before the click is cancelled', (assert) => {
+
+    const events: string[] = [];
+    const {root, startShow, tick, showPanel} = stage(() => ({
+        motion: TEST_MOTION,
+        steps: [{click: '[data-row="p0"]', optional: true}, {wait: 1000}],
+    }));
+
+    showPanel('list');
+    const row = root.querySelector('[data-row="p0"]');
+
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
+        row?.addEventListener(type, () => {
+            events.push(type);
+        });
+    }
+
+    startShow();
+    tick(150);
+    showPanel('home');
+    tick(200);
+
+    assert.equal(events, ['pointerdown', 'pointercancel']);
+
+});
+
 test('a step wait pauses after the click before the next step starts', (assert) => {
 
     const {root, startShow, tick} = stage(() => ({
@@ -1050,9 +1076,11 @@ test('scroll coalesces viewport sync to one animation frame', (assert) => {
     globalThis.cancelAnimationFrame = (): void => {};
     performance.now = (): number => now;
 
+    // Held, so only the viewport checks read the root's box (a playing show reads it every frame).
     const show = busk(root, {
         steps: [{wait: 1}],
         visibility: 0.5,
+        canPlay: () => false,
     });
 
     for (const cb of queued.splice(0)) cb(now);
@@ -1498,6 +1526,7 @@ function reducedMotionStage(routine: Routine): {
     second: HTMLElement;
     show: Busker;
     layOut(): void;
+    flush(): void;
     restore(): void;
 } {
     document.body.innerHTML = `
@@ -1549,6 +1578,11 @@ function reducedMotionStage(routine: Routine): {
             window.dispatchEvent(new Event('scroll'));
             for (const cb of queued.splice(0)) cb(0);
         },
+        flush: (): void => {
+            for (let round = 0; round < 10 && queued.length > 0; round++) {
+                for (const cb of queued.splice(0)) cb(0);
+            }
+        },
         restore: (): void => {
             show.destroy();
             window.matchMedia = realMatchMedia;
@@ -1572,6 +1606,33 @@ test('reduced motion hovers the freezeAt step target once the mock has a size', 
         assert.equal(second.classList.contains('is-hover'), true);
         assert.equal(first.classList.contains('is-hover'), false);
         assert.equal(root.querySelector('[data-cursor]')?.classList.contains('is-visible'), false);
+    } finally {
+        restore();
+    }
+
+});
+
+test('reduced motion keeps the freezeAt hover through a resize and a tab switch', (assert) => {
+
+    const {second, layOut, flush, restore} = reducedMotionStage({
+        motion: TEST_MOTION,
+        steps: [{click: '.first'}, {move: '.second'}],
+        freezeAt: 1,
+    });
+
+    try {
+        layOut();
+        window.dispatchEvent(new Event('resize'));
+        flush();
+
+        assert.equal(second.classList.contains('is-hover'), true);
+
+        Object.defineProperty(document, 'hidden', {value: true, configurable: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        Object.defineProperty(document, 'hidden', {value: false, configurable: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+
+        assert.equal(second.classList.contains('is-hover'), true);
     } finally {
         restore();
     }
@@ -1631,9 +1692,11 @@ test('resize coalesces the viewport check until the quiet period', (assert) => {
     globalThis.cancelAnimationFrame = (): void => {};
     performance.now = (): number => now;
 
+    // Held, so only the viewport checks read the root's box (a playing show reads it every frame).
     const show = busk(root, {
         steps: [{wait: 1}],
         visibility: 0.5,
+        canPlay: () => false,
     });
 
     for (const cb of queued.splice(0)) cb(now);
@@ -1775,7 +1838,20 @@ test('clicks the shown match when the same selector exists in a hidden stack lay
 
 });
 
-test('is-hover applies only to the step target once the cursor reaches it', (assert) => {
+/** Hit-test by box, deepest match first, the way a browser would for this flat mock. */
+function hitTestByBox(root: HTMLElement): void {
+    document.elementFromPoint = (x: number, y: number): Element | null => {
+        const hits = [...root.querySelectorAll<HTMLElement>('button')].filter((el) => {
+            const rect = el.getBoundingClientRect();
+
+            return rect.width > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        });
+
+        return hits[0] ?? root;
+    };
+}
+
+test('elements the cursor passes over light up while it is over them', (assert) => {
 
     document.body.innerHTML = `
         <div id="root">
@@ -1789,14 +1865,17 @@ test('is-hover applies only to the step target once the cursor reaches it', (ass
 
     if (!root) throw new Error('no root');
 
-    root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 300);
+    Object.defineProperty(root, 'clientWidth', {configurable: true, value: 400});
+    Object.defineProperty(root, 'clientHeight', {configurable: true, value: 100});
+    root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 100);
     root.querySelector<HTMLElement>('[data-pick]')!.getBoundingClientRect = (): DOMRect =>
         new DOMRect(120, 40, 40, 20);
     root.querySelector<HTMLElement>('[data-pick-other]')!.getBoundingClientRect = (): DOMRect =>
-        new DOMRect(220, 40, 40, 20);
+        new DOMRect(320, 40, 40, 20);
+    hitTestByBox(root);
 
     const pick = root.querySelector<HTMLElement>('[data-pick]')!;
-    const pickOther = root.querySelector<HTMLElement>('[data-pick-other]')!;
+    const other = root.querySelector<HTMLElement>('[data-pick-other]')!;
 
     observers.length = 0;
 
@@ -1809,52 +1888,59 @@ test('is-hover applies only to the step target once the cursor reaches it', (ass
     performance.now = (): number => now;
 
     const show = busk(root, {
-        motion: TEST_MOTION,
-        steps: [{move: '[data-pick]'}, {wait: 200}],
-        clickTargets: ['[data-pick]', '[data-pick-other]'],
+        motion: {glide: {base: 1000, perDoubling: 0}, dwellMs: 0, easing: [0, 0, 1, 1]},
+        start: [0, 0.5],
+        steps: [{move: '[data-pick-other]'}, {wait: 500}],
     });
 
     observers[0].fire();
 
-    now += 50;
-    for (const cb of queued.splice(0)) cb(now);
+    const pickLit: boolean[] = [];
 
-    assert.equal(pick.classList.contains('is-hover'), false);
-    assert.equal(pickOther.classList.contains('is-hover'), false);
-
-    // Land in the wait, before the loop glides back to start.
-    let arrived = false;
-
-    for (let i = 0; i < 20 && !arrived; i += 1) {
-        now += 25;
+    for (let i = 0; i < 20; i += 1) {
+        now += 50;
         for (const cb of queued.splice(0)) cb(now);
-        arrived = pick.classList.contains('is-hover');
+        pickLit.push(pick.classList.contains('is-hover'));
     }
 
-    assert.equal(arrived, true);
-    assert.equal(pickOther.classList.contains('is-hover'), false);
+    // Straight line at 340px a second: over A from about 350ms to 470ms, then on to B.
+    assert.equal(pickLit.slice(0, 6).some(Boolean), false);
+    assert.equal(pickLit.slice(7, 9).every(Boolean), true);
+    assert.equal(pickLit.slice(10).some(Boolean), false);
+    assert.equal(other.classList.contains('is-hover'), true);
 
+    show.pause();
+    assert.equal(other.classList.contains('is-hover'), false, 'a paused show lets go of the hover');
     show.destroy();
 
 });
 
-test('a click target stops looking hovered once its click lands, however the frames fall', (assert) => {
+test('a click step sends pointerdown at the press and pointerup just before the click', (assert) => {
 
+    const events: string[] = [];
+    let now = 0;
     const {root, startShow, tick} = stage(() => ({
         motion: TEST_MOTION,
         steps: [{click: '[data-nav-item="alerts"]'}, {wait: 1000}],
         clickTargets: ROUTINE_CLICK_TARGETS,
     }));
-
     const alerts = root.querySelector('[data-nav-item="alerts"]');
 
-    startShow();
-    tick(250);
-    assert.equal(alerts?.classList.contains('is-hover'), true);
+    for (const type of ['pointerdown', 'pointerup', 'click']) {
+        alerts?.addEventListener(type, (event) => {
+            const e = event as PointerEvent;
 
-    // One frame carries the click and the start of the wait.
-    tick(100);
-    assert.equal(alerts?.classList.contains('is-hover'), false);
+            events.push(type === 'click' ? `click ${now}` : `${type} ${e.pointerType} ${now}`);
+        });
+    }
+
+    startShow();
+    for (let i = 0; i < 8; i += 1) {
+        now += 50;
+        tick(50);
+    }
+
+    assert.equal(events, ['pointerdown busker 100', 'pointerup busker 300', 'click 300']);
 
 });
 

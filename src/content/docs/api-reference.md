@@ -87,4 +87,8 @@ Exports: `EXPLORE_HINT_TEXT`, `EXPLORE_HINT_DISMISS_MS`, `EXPLORE_HINT_OFFSET_X`
 | `stepAside()` | Hand the mock to the visitor: stop for good, hide the cursor. |
 | `destroy()` | Stop everything and remove every class, listener, and observer busker added. |
 
+## `DEMO_POINTER_TYPE`
+
+`'busker'`, the `pointerType` on every pointer event the demo cursor sends. Check it in mock handlers that should treat the demo cursor differently from a visitor's mouse. See [How the demo cursor hovers](./styling.md#how-the-demo-cursor-hovers).
+
 ← [When a visitor takes over](./taking-over.md) &middot; [Styling](./styling.md)

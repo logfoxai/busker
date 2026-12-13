@@ -8,7 +8,9 @@ import {
     positionAt,
 } from './timeline.ts';
 import {assertRoutine} from './assert-routine.ts';
+import {demoPointer} from './demo-pointer.ts';
 import {exploreHint} from './explore-hint.ts';
+import {rewriteDocumentHoverRules} from './hover-rewrite.ts';
 import {pressableElement} from './pressable.ts';
 import type {Busker, Point, Routine, Step, StepEvent} from './types.ts';
 import {meetsViewportVisibility} from './viewport.ts';
@@ -157,6 +159,15 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         return [rect.left - rootRect.left + rect.width / 2, rect.top - rootRect.top + rect.height / 2];
     }
 
+    /** Viewport coords for a root-relative point, as a real pointer event would carry them. */
+    function toClient(at: Point): [number, number] {
+        const rootRect = root.getBoundingClientRect();
+
+        return [rootRect.left + at[0], rootRect.top + at[1]];
+    }
+
+    const pointer = demoPointer(root);
+
     let beat: Beat | null = null;
     /** Index of the next step to start. Past the end, the closing beat is next. */
     let nextIndex = 0;
@@ -189,9 +200,6 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     let hintScriptedLeaveGraceUntil = 0;
     const HINT_SCRIPTED_LEAVE_GRACE_MS = 320;
 
-    let shownHover: Element | null = null;
-    /** A move's target stays hovered through the standalone waits that follow it. */
-    let lingeringHover: HTMLElement | null = null;
     let shownPressed: Element | null = null;
     let shownPressing = false;
     let shownRinging = false;
@@ -353,6 +361,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     /** End a click step early because its target went away before the click could land. */
     function cut(current: Beat): void {
         current.cutAt = current.t;
+        pointer.cancel();
         skip(current.index);
     }
 
@@ -387,6 +396,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
             current.pressed = true;
             current.frozen = true;
             ringUntil = beatStartedAt + pressStart(current) + RING_MS;
+            pointer.down(el, ...toClient(current.aim));
         }
 
         if (current.pressed && !current.clicked && current.t >= pressEnd(current)) {
@@ -395,6 +405,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
                 cut(current);
                 return;
             }
+            pointer.up(el, ...toClient(current.aim));
             clickAsShow(el);
             emit('click', current.index, el);
         }
@@ -413,8 +424,6 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         closed = false;
         loopMs = 0;
         cursorAt = pointPx(start);
-        lingeringHover = null;
-        setShownHover(null);
         setShownPressed(null);
     }
 
@@ -455,16 +464,8 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
             }
 
             cursorAt = cursorPosition(beat);
-            lingeringHover = beat.kind === 'move' && beat.cutAt === null ? beat.el : beat.kind === 'wait' ? lingeringHover : null;
             beat = null;
         }
-    }
-
-    function setShownHover(hover: Element | null): void {
-        if (hover === shownHover) return;
-        shownHover?.classList.remove('is-hover');
-        shownHover = hover;
-        hover?.classList.add('is-hover');
     }
 
     function setShownPressed(pressedEl: Element | null): void {
@@ -472,39 +473,6 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         shownPressed?.classList.remove('is-pressed');
         shownPressed = pressedEl;
         pressedEl?.classList.add('is-pressed');
-    }
-
-    /** Whether the demo cursor (root-relative px) is over `el`'s box. */
-    function demoCursorOverElement(el: HTMLElement, rootX: number, rootY: number): boolean {
-        const rootRect = root.getBoundingClientRect();
-        const clientX = rootRect.left + rootX;
-        const clientY = rootRect.top + rootY;
-        const rect = el.getBoundingClientRect();
-
-        return (
-            clientX >= rect.left &&
-            clientX <= rect.right &&
-            clientY >= rect.top &&
-            clientY <= rect.bottom
-        );
-    }
-
-    /**
-     * Demo hover on the current step target only — not other clickTargets along the path.
-     * Lights up when the cursor reaches that element, then holds through dwell and press.
-     */
-    function scriptedHoverTarget(current: Beat | null): Element | null {
-        if (aside || !current) return null;
-        if (current.kind === 'wait') return lingeringHover;
-
-        const el = current.el;
-
-        if (!el || current.cutAt !== null) return null;
-        if (current.kind === 'click' && current.t >= pressEnd(current)) return null;
-
-        const parked = current.t >= glideEnd(current);
-
-        return parked || demoCursorOverElement(el, shownCursorX, shownCursorY) ? el : null;
     }
 
     function draw(): void {
@@ -520,7 +488,6 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
 
         const pressing = !aside && Boolean(beat?.pressed && !beat.clicked);
 
-        setShownHover(scriptedHoverTarget(beat));
         setShownPressed(pressing && beat?.el ? pressableElement(beat.el) : null);
 
         if (pressing !== shownPressing) {
@@ -543,6 +510,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
             advance(Math.min(now - last, MAX_FRAME_MS));
             last = now;
             draw();
+            pointer.moveTo(...toClient(cursorPosition(beat)));
         } catch {
             pause();
             return;
@@ -560,9 +528,11 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         const target = stepTarget(steps[routine.freezeAt ?? 0]);
         const el = typeof target === 'string' ? queryShown(target) : null;
 
-        if (!el) return;
+        const center = el ? centerOf(el) : null;
+
+        if (!el || !center) return;
         stillHovered = true;
-        setShownHover(el);
+        pointer.hover(el, ...toClient(center));
     }
 
     const exploreHintOption = routine.exploreHint;
@@ -614,6 +584,8 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         playing = false;
         cursor.classList.remove('is-visible');
         cancelAnimationFrame(rafId);
+        pointer.leave();
+        stillHovered = false;
     }
 
     function stepAside(): void {
@@ -623,7 +595,6 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         pause();
         hint?.dismiss();
         root.classList.add('is-aside');
-        setShownHover(null);
         setShownPressed(null);
         shownPressing = false;
         shownRinging = false;
@@ -751,7 +722,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('scroll', scheduleSyncViewportPlayback);
         window.removeEventListener('resize', onResize);
-        setShownHover(null);
+        pointer.destroy();
         setShownPressed(null);
         root.querySelectorAll('.is-hint').forEach((el) => el.classList.remove('is-hint'));
         root.querySelectorAll('.is-pressed').forEach((el) => el.classList.remove('is-pressed'));
@@ -761,6 +732,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         if (cursorOwned) cursor.remove();
     }
 
+    rewriteDocumentHoverRules();
     root.addEventListener('click', stopScriptedClickBubble);
 
     if (clickTargets.length) {
