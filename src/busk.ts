@@ -361,6 +361,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     /** End a click step early because its target went away before the click could land. */
     function cut(current: Beat): void {
         current.cutAt = current.t;
+        pointer.cancel();
         skip(current.index);
     }
 
@@ -584,6 +585,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         cursor.classList.remove('is-visible');
         cancelAnimationFrame(rafId);
         pointer.leave();
+        stillHovered = false;
     }
 
     function stepAside(): void {

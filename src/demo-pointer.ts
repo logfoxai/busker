@@ -1,7 +1,7 @@
 /** `pointerType` on every event the demo cursor sends. */
 export const DEMO_POINTER_TYPE = 'busker';
 
-const DEMO_EVENTS = ['pointerover', 'pointerout', 'pointermove', 'pointerdown', 'pointerup'] as const;
+const DEMO_EVENTS = ['pointerover', 'pointerout', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel'] as const;
 
 export interface DemoPointer {
     /** Put the drawn cursor at viewport coords and hover whatever is under it. */
@@ -10,7 +10,9 @@ export interface DemoPointer {
     hover(el: Element | null, clientX: number, clientY: number): void;
     down(el: Element, clientX: number, clientY: number): void;
     up(el: Element, clientX: number, clientY: number): void;
-    /** Let go of the hover. The pointer stays out until it moves again. */
+    /** Send `pointercancel` for a press that will not lift. */
+    cancel(): void;
+    /** Let go of the hover and any press. The pointer stays out until it moves again. */
     leave(): void;
     destroy(): void;
 }
@@ -24,6 +26,9 @@ export function demoPointer(root: HTMLElement): DemoPointer {
     /** What is hovered, innermost first, stopping short of the root. */
     let chain: Element[] = [];
     let at: [number, number] | null = null;
+    /** Set by `hover()`, which names its element instead of hit testing. */
+    let pinned: Element | null = null;
+    let pressed: Element | null = null;
     let visitorInside = false;
 
     function chainOf(el: Element | null): Element[] {
@@ -113,8 +118,25 @@ export function demoPointer(root: HTMLElement): DemoPointer {
     const onVisitorLeave = (event: PointerEvent): void => {
         if (!event.isTrusted || event.pointerType === DEMO_POINTER_TYPE) return;
         visitorInside = false;
-        if (at) setHover(hitTest(at[0], at[1]), at[0], at[1]);
+        if (at) setHover(pinned ?? hitTest(at[0], at[1]), at[0], at[1]);
     };
+
+    function cancel(): void {
+        if (!pressed) return;
+
+        const el = pressed;
+        const [x, y] = at ?? [0, 0];
+
+        pressed = null;
+        send('pointercancel', el, x, y);
+    }
+
+    function forget(): void {
+        cancel();
+        letGo();
+        at = null;
+        pinned = null;
+    }
 
     for (const type of DEMO_EVENTS) root.addEventListener(type, stopAtRoot);
     root.addEventListener('pointerenter', onVisitorEnter);
@@ -122,6 +144,7 @@ export function demoPointer(root: HTMLElement): DemoPointer {
 
     return {
         moveTo(clientX, clientY): void {
+            pinned = null;
             if (visitorInside) {
                 at = [clientX, clientY];
                 return;
@@ -129,22 +152,25 @@ export function demoPointer(root: HTMLElement): DemoPointer {
             setHover(hitTest(clientX, clientY), clientX, clientY);
         },
         hover(el, clientX, clientY): void {
-            if (visitorInside) return;
+            pinned = el;
+            if (visitorInside) {
+                at = [clientX, clientY];
+                return;
+            }
             setHover(el, clientX, clientY);
         },
         down(el, clientX, clientY): void {
+            pressed = el;
             send('pointerdown', el, clientX, clientY);
         },
         up(el, clientX, clientY): void {
+            pressed = null;
             send('pointerup', el, clientX, clientY);
         },
-        leave(): void {
-            letGo();
-            at = null;
-        },
+        cancel,
+        leave: forget,
         destroy(): void {
-            letGo();
-            at = null;
+            forget();
             for (const type of DEMO_EVENTS) root.removeEventListener(type, stopAtRoot);
             root.removeEventListener('pointerenter', onVisitorEnter);
             root.removeEventListener('pointerleave', onVisitorLeave);

@@ -84,7 +84,7 @@ Not covered: cross-origin sheets (their rules cannot be read), sheets added afte
 
 ### Press
 
-While the cursor is down on a click step, busker sends `pointerdown` to the target, adds `is-pressing` to `[data-cursor]` and `is-pressed` to **`button`**, **`[data-busker-press]`**, or **`[role="button"].is-interactive`** for 200ms, then sends `pointerup` and clicks. Mark chip-style controls with `data-busker-press`. Use `data-busker-no-press` on inline back lines and text links. If the step selector hits a child inside a `<button>`, busker walks up to the pressable wrapper for `is-pressed`.
+While the cursor is down on a click step, busker sends `pointerdown` to the target, adds `is-pressing` to `[data-cursor]` and `is-pressed` to **`button`**, **`[data-busker-press]`**, or **`[role="button"].is-interactive`** for 200ms, then sends `pointerup` and clicks. If the target goes away first, or the show pauses mid-press, it sends `pointercancel` instead. Mark chip-style controls with `data-busker-press`. Use `data-busker-no-press` on inline back lines and text links. If the step selector hits a child inside a `<button>`, busker walks up to the pressable wrapper for `is-pressed`.
 
 ```css
 .mock-btn {

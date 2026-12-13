@@ -35,7 +35,7 @@ function stage(): {root: HTMLElement; get(selector: string): HTMLElement; log: s
 
     const log: string[] = [];
 
-    for (const type of ['pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'pointermove', 'pointerdown', 'pointerup']) {
+    for (const type of ['pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel']) {
         root.querySelectorAll('*').forEach((el) => {
             el.addEventListener(type, (event) => {
                 if (event.target !== el) return;
@@ -239,6 +239,47 @@ test('leave() lets go of the hover and the pointer stays out until it moves agai
     pointer.destroy();
 
     assert.equal(hovered(root), []);
+
+});
+
+test('hover() while a real pointer is in the mock shows once it leaves', (assert) => {
+
+    const {root, get} = stage();
+    const pointer = demoPointer(root);
+
+    visitorPointer(root, 'pointerenter');
+    pointer.hover(get('#c'), 250, 10);
+    assert.equal(hovered(root), []);
+
+    visitorPointer(root, 'pointerleave');
+    assert.equal(hovered(root), ['section', 'c']);
+    pointer.destroy();
+
+});
+
+test('a press that never lifts is cancelled when the pointer lets go', (assert) => {
+
+    const {root, get, log} = stage();
+    const pointer = demoPointer(root);
+
+    pointer.moveTo(50, 10);
+    pointer.down(get('#a'), 50, 10);
+    log.length = 0;
+    pointer.cancel();
+    pointer.cancel();
+    assert.equal(log, ['pointercancel a busker 50,10']);
+
+    pointer.down(get('#a'), 50, 10);
+    log.length = 0;
+    pointer.leave();
+    assert.equal(log[0], 'pointercancel a busker 50,10');
+
+    pointer.moveTo(50, 10);
+    pointer.down(get('#a'), 50, 10);
+    pointer.up(get('#a'), 50, 10);
+    log.length = 0;
+    pointer.destroy();
+    assert.equal(log.includes('pointercancel a busker 50,10'), false);
 
 });
 

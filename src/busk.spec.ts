@@ -453,6 +453,32 @@ test('a step whose target is hidden by press time does not click', (assert) => {
 
 });
 
+test('a press whose target goes away before the click is cancelled', (assert) => {
+
+    const events: string[] = [];
+    const {root, startShow, tick, showPanel} = stage(() => ({
+        motion: TEST_MOTION,
+        steps: [{click: '[data-row="p0"]', optional: true}, {wait: 1000}],
+    }));
+
+    showPanel('list');
+    const row = root.querySelector('[data-row="p0"]');
+
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
+        row?.addEventListener(type, () => {
+            events.push(type);
+        });
+    }
+
+    startShow();
+    tick(150);
+    showPanel('home');
+    tick(200);
+
+    assert.equal(events, ['pointerdown', 'pointercancel']);
+
+});
+
 test('a step wait pauses after the click before the next step starts', (assert) => {
 
     const {root, startShow, tick} = stage(() => ({
@@ -1500,6 +1526,7 @@ function reducedMotionStage(routine: Routine): {
     second: HTMLElement;
     show: Busker;
     layOut(): void;
+    flush(): void;
     restore(): void;
 } {
     document.body.innerHTML = `
@@ -1551,6 +1578,11 @@ function reducedMotionStage(routine: Routine): {
             window.dispatchEvent(new Event('scroll'));
             for (const cb of queued.splice(0)) cb(0);
         },
+        flush: (): void => {
+            for (let round = 0; round < 10 && queued.length > 0; round++) {
+                for (const cb of queued.splice(0)) cb(0);
+            }
+        },
         restore: (): void => {
             show.destroy();
             window.matchMedia = realMatchMedia;
@@ -1574,6 +1606,33 @@ test('reduced motion hovers the freezeAt step target once the mock has a size', 
         assert.equal(second.classList.contains('is-hover'), true);
         assert.equal(first.classList.contains('is-hover'), false);
         assert.equal(root.querySelector('[data-cursor]')?.classList.contains('is-visible'), false);
+    } finally {
+        restore();
+    }
+
+});
+
+test('reduced motion keeps the freezeAt hover through a resize and a tab switch', (assert) => {
+
+    const {second, layOut, flush, restore} = reducedMotionStage({
+        motion: TEST_MOTION,
+        steps: [{click: '.first'}, {move: '.second'}],
+        freezeAt: 1,
+    });
+
+    try {
+        layOut();
+        window.dispatchEvent(new Event('resize'));
+        flush();
+
+        assert.equal(second.classList.contains('is-hover'), true);
+
+        Object.defineProperty(document, 'hidden', {value: true, configurable: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        Object.defineProperty(document, 'hidden', {value: false, configurable: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+
+        assert.equal(second.classList.contains('is-hover'), true);
     } finally {
         restore();
     }
