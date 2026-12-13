@@ -188,6 +188,8 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     const HINT_SCRIPTED_LEAVE_GRACE_MS = 320;
 
     let shownHover: Element | null = null;
+    /** A move's target stays hovered through the standalone waits that follow it. */
+    let lingeringHover: HTMLElement | null = null;
     let shownPressed: Element | null = null;
     let shownPressing = false;
     let shownRinging = false;
@@ -409,6 +411,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         closed = false;
         loopMs = 0;
         cursorAt = pointPx(start);
+        lingeringHover = null;
         setShownHover(null);
         setShownPressed(null);
     }
@@ -450,6 +453,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
             }
 
             cursorAt = cursorPosition(beat);
+            lingeringHover = beat.kind === 'move' && beat.cutAt === null ? beat.el : beat.kind === 'wait' ? lingeringHover : null;
             beat = null;
         }
     }
@@ -489,7 +493,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
      */
     function scriptedHoverTarget(current: Beat | null): Element | null {
         if (aside || !current) return null;
-        if (current.kind === 'wait') return shownHover;
+        if (current.kind === 'wait') return lingeringHover;
 
         const el = current.el;
 

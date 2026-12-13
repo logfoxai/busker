@@ -1773,6 +1773,26 @@ test('is-hover applies only to the step target once the cursor reaches it', (ass
 
 });
 
+test('a click target stops looking hovered once its click lands, however the frames fall', (assert) => {
+
+    const {root, startShow, tick} = stage(() => ({
+        motion: TEST_MOTION,
+        steps: [{click: '[data-nav-item="alerts"]'}, {wait: 1000}],
+        clickTargets: ROUTINE_CLICK_TARGETS,
+    }));
+
+    const alerts = root.querySelector('[data-nav-item="alerts"]');
+
+    startShow();
+    tick(250);
+    assert.equal(alerts?.classList.contains('is-hover'), true);
+
+    // One frame carries the click and the start of the wait.
+    tick(100);
+    assert.equal(alerts?.classList.contains('is-hover'), false);
+
+});
+
 test('busk creates and removes [data-cursor] when the mock omits it', (assert) => {
 
     const root = document.createElement('div');
