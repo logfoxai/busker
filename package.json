@@ -46,7 +46,7 @@
     "!dist/**/*.spec.*"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "prepare": "npm run build",
