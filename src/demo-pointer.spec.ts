@@ -1,6 +1,6 @@
 import {test} from 'kizu';
 import {GlobalRegistrator} from '@happy-dom/global-registrator';
-import {demoPointer} from './demo-pointer.ts';
+import {VISITOR_IDLE_MS, demoPointer} from './demo-pointer.ts';
 
 GlobalRegistrator.register({url: 'https://busker.test', width: 1024, height: 768});
 
@@ -58,11 +58,50 @@ function stage(): {root: HTMLElement; get(selector: string): HTMLElement; log: s
     return {root, get, log};
 }
 
-function visitorPointer(root: HTMLElement, type: 'pointerenter' | 'pointerleave'): void {
-    const event = new PointerEvent(type, {pointerType: 'mouse'});
+function visitorPointer(root: HTMLElement, type: 'pointermove' | 'pointerleave'): void {
+    const event = new PointerEvent(type, {pointerType: 'mouse', bubbles: type === 'pointermove'});
 
     Object.defineProperty(event, 'isTrusted', {value: true});
     root.dispatchEvent(event);
+}
+
+/** Hand-driven `performance.now()` and timers; call `restore()` when done. */
+function fakeClock(): {advance(ms: number): void; restore(): void} {
+    const realNow = performance.now;
+    const realSetTimeout = window.setTimeout;
+    const realClearTimeout = window.clearTimeout;
+    const timers = new Map<number, {at: number; run: TimerHandler}>();
+    let now = 0;
+    let nextId = 1;
+
+    performance.now = (): number => now;
+    window.setTimeout = (run: TimerHandler, ms = 0): number => {
+        const id = nextId;
+
+        nextId += 1;
+        timers.set(id, {at: now + ms, run});
+
+        return id;
+    };
+    window.clearTimeout = (id?: number): void => {
+        if (id !== undefined) timers.delete(id);
+    };
+
+    return {
+        advance(ms): void {
+            now += ms;
+            for (const [id, timer] of [...timers]) {
+                if (timer.at > now) continue;
+                timers.delete(id);
+                if (typeof timer.run === 'function') timer.run();
+            }
+        },
+        restore(): void {
+            performance.now = realNow;
+            window.setTimeout = realSetTimeout;
+            window.clearTimeout = realClearTimeout;
+        },
+    };
 }
 
 function hovered(root: HTMLElement): string[] {
@@ -196,28 +235,93 @@ test('a press sends pointerdown and pointerup to the target', (assert) => {
 
 });
 
-test('a real pointer in the mock takes over hover until it leaves', (assert) => {
+test('a real pointer moving in the mock takes over hover', (assert) => {
 
     const {root, log} = stage();
+    const clock = fakeClock();
     const pointer = demoPointer(root);
 
-    pointer.moveTo(50, 10);
-    log.length = 0;
+    try {
+        pointer.moveTo(50, 10);
+        log.length = 0;
 
-    visitorPointer(root, 'pointerenter');
+        visitorPointer(root, 'pointermove');
 
-    assert.equal(hovered(root), []);
-    assert.equal(log, ['pointerout a busker 50,10', 'pointerleave a busker 50,10', 'pointerleave nav busker 50,10']);
+        assert.equal(hovered(root), []);
+        assert.equal(log, ['pointerout a busker 50,10', 'pointerleave a busker 50,10', 'pointerleave nav busker 50,10']);
 
-    log.length = 0;
-    pointer.moveTo(150, 10);
-    assert.equal(log, []);
-    assert.equal(hovered(root), []);
+        log.length = 0;
+        clock.advance(VISITOR_IDLE_MS - 1);
+        pointer.moveTo(150, 10);
+        assert.equal(log, []);
+        assert.equal(hovered(root), []);
+    } finally {
+        pointer.destroy();
+        clock.restore();
+    }
 
-    visitorPointer(root, 'pointerleave');
+});
 
-    assert.equal(hovered(root), ['nav', 'b']);
-    pointer.destroy();
+test('a real pointer resting in the mock hands hover back to the demo cursor', (assert) => {
+
+    const {root} = stage();
+    const clock = fakeClock();
+    const pointer = demoPointer(root);
+
+    try {
+        pointer.moveTo(50, 10);
+        visitorPointer(root, 'pointermove');
+        clock.advance(VISITOR_IDLE_MS);
+        pointer.moveTo(150, 10);
+
+        assert.equal(hovered(root), ['nav', 'b']);
+
+        visitorPointer(root, 'pointermove');
+        assert.equal(hovered(root), [], 'moving again takes it back');
+    } finally {
+        pointer.destroy();
+        clock.restore();
+    }
+
+});
+
+test('a real pointer leaving the mock hands hover back right away', (assert) => {
+
+    const {root} = stage();
+    const clock = fakeClock();
+    const pointer = demoPointer(root);
+
+    try {
+        pointer.moveTo(50, 10);
+        visitorPointer(root, 'pointermove');
+        pointer.moveTo(150, 10);
+        visitorPointer(root, 'pointerleave');
+
+        assert.equal(hovered(root), ['nav', 'b']);
+    } finally {
+        pointer.destroy();
+        clock.restore();
+    }
+
+});
+
+test('a hover() held still comes back once a real pointer rests, without another call', (assert) => {
+
+    const {root, get} = stage();
+    const clock = fakeClock();
+    const pointer = demoPointer(root);
+
+    try {
+        pointer.hover(get('#c'), 250, 10);
+        visitorPointer(root, 'pointermove');
+        assert.equal(hovered(root), []);
+
+        clock.advance(VISITOR_IDLE_MS);
+        assert.equal(hovered(root), ['section', 'c']);
+    } finally {
+        pointer.destroy();
+        clock.restore();
+    }
 
 });
 
@@ -230,7 +334,7 @@ test('leave() lets go of the hover and the pointer stays out until it moves agai
     pointer.leave();
     assert.equal(hovered(root), []);
 
-    visitorPointer(root, 'pointerenter');
+    visitorPointer(root, 'pointermove');
     visitorPointer(root, 'pointerleave');
     assert.equal(hovered(root), []);
 
@@ -242,18 +346,23 @@ test('leave() lets go of the hover and the pointer stays out until it moves agai
 
 });
 
-test('hover() while a real pointer is in the mock shows once it leaves', (assert) => {
+test('hover() while a real pointer is moving in the mock shows once it leaves', (assert) => {
 
     const {root, get} = stage();
+    const clock = fakeClock();
     const pointer = demoPointer(root);
 
-    visitorPointer(root, 'pointerenter');
-    pointer.hover(get('#c'), 250, 10);
-    assert.equal(hovered(root), []);
+    try {
+        visitorPointer(root, 'pointermove');
+        pointer.hover(get('#c'), 250, 10);
+        assert.equal(hovered(root), []);
 
-    visitorPointer(root, 'pointerleave');
-    assert.equal(hovered(root), ['section', 'c']);
-    pointer.destroy();
+        visitorPointer(root, 'pointerleave');
+        assert.equal(hovered(root), ['section', 'c']);
+    } finally {
+        pointer.destroy();
+        clock.restore();
+    }
 
 });
 
