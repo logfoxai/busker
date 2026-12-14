@@ -1,4 +1,4 @@
-import {COPY_FEEDBACK_MS, copyButtonContent, tryCopyText} from './codeBlockTitles.js';
+import {COPY_FEEDBACK_MS, copyButtonContent, tryCopyText} from '@logfox/oss-docs/copy';
 
 export const BUSKER_GITHUB = 'https://github.com/logfoxai/busker';
 const BUSKER_RAW_MAIN = 'https://raw.githubusercontent.com/logfoxai/busker/main/';

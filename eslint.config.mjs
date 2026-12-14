@@ -12,7 +12,6 @@ export default tseslint.config(
             'astro.config.mjs',
             'scripts/**',
             'src/content/**',
-            'src/styles/**',
             'assets/**',
         ],
     },
