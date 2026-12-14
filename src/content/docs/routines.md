@@ -123,6 +123,8 @@ busk(root, {
 
 ## Migrating from v3
 
+Docs for older releases live in the README at each tag, e.g. [v3.4.1](https://github.com/logfoxai/busker/tree/v3.4.1#readme).
+
 | v3 | v4 |
 |---|---|
 | `motion: {pxPerSecond, minMoveMs}` | `motion: {glide: {base, perDoubling}}` |
