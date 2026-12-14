@@ -34,11 +34,8 @@ export function demoPointer(root: HTMLElement): DemoPointer {
     /** Set by `hover()`, which names its element instead of hit testing. */
     let pinned: Element | null = null;
     let pressed: Element | null = null;
-    let visitorMovedAt = Number.NEGATIVE_INFINITY;
-
-    function visitorDriving(): boolean {
-        return performance.now() - visitorMovedAt < VISITOR_IDLE_MS;
-    }
+    let visitorDriving = false;
+    let visitorIdleTimer = 0;
 
     function chainOf(el: Element | null): Element[] {
         const out: Element[] = [];
@@ -118,16 +115,24 @@ export function demoPointer(root: HTMLElement): DemoPointer {
         if (event instanceof PointerEvent && event.pointerType === DEMO_POINTER_TYPE) event.stopPropagation();
     }
 
+    function handBack(): void {
+        clearTimeout(visitorIdleTimer);
+        visitorIdleTimer = 0;
+        visitorDriving = false;
+        if (at) setHover(pinned ?? hitTest(at[0], at[1]), at[0], at[1]);
+    }
+
     const onVisitorMove = (event: PointerEvent): void => {
         if (!event.isTrusted || event.pointerType === DEMO_POINTER_TYPE) return;
-        visitorMovedAt = performance.now();
+        visitorDriving = true;
         letGo();
+        clearTimeout(visitorIdleTimer);
+        visitorIdleTimer = window.setTimeout(handBack, VISITOR_IDLE_MS);
     };
 
     const onVisitorLeave = (event: PointerEvent): void => {
         if (!event.isTrusted || event.pointerType === DEMO_POINTER_TYPE) return;
-        visitorMovedAt = Number.NEGATIVE_INFINITY;
-        if (at) setHover(pinned ?? hitTest(at[0], at[1]), at[0], at[1]);
+        handBack();
     };
 
     function cancel(): void {
@@ -154,7 +159,7 @@ export function demoPointer(root: HTMLElement): DemoPointer {
     return {
         moveTo(clientX, clientY): void {
             pinned = null;
-            if (visitorDriving()) {
+            if (visitorDriving) {
                 at = [clientX, clientY];
                 return;
             }
@@ -162,7 +167,7 @@ export function demoPointer(root: HTMLElement): DemoPointer {
         },
         hover(el, clientX, clientY): void {
             pinned = el;
-            if (visitorDriving()) {
+            if (visitorDriving) {
                 at = [clientX, clientY];
                 return;
             }
@@ -179,6 +184,7 @@ export function demoPointer(root: HTMLElement): DemoPointer {
         cancel,
         leave: forget,
         destroy(): void {
+            clearTimeout(visitorIdleTimer);
             forget();
             for (const type of DEMO_EVENTS) root.removeEventListener(type, stopAtRoot);
             root.removeEventListener('pointermove', onVisitorMove);
