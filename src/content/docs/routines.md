@@ -94,7 +94,19 @@ Busker does **not** change your UI. Wire `click` handlers (or rely on scripted `
 
 `start` is where the cursor rests before the first step, as a fraction of the root: `[0.55, 0.25]` is a bit right of centre, a quarter of the way down. It defaults to the middle.
 
-When a loop ends somewhere else, Busker glides back to `start` on its own &mdash; same timing and easing as every other glide, after the last click's ring has finished. Do not add a `{ move }` at the end to park or to sit out a reset. Use `{ move }` when the cursor is on its way to something the demo does.
+When a loop ends somewhere else, Busker glides back to `start` on its own &mdash; same timing and easing as every other glide, after the last click's ring has finished. Do not add a `{ move }` at the end to park the cursor. Use `{ move }` when the cursor is on its way to something the demo does.
+
+To rest on the last pose after a `{ run }` reset before that return glide, set `loopPauseMs`. A trailing `{ wait }` does not do that &mdash; the wait runs, then Busker still glides home.
+
+```typescript
+busk(root, {
+    loopPauseMs: 1_000,
+    steps: [
+        // …
+        {run: reset},
+    ],
+});
+```
 
 ## Delay before the loop
 

@@ -89,6 +89,12 @@ export interface Routine {
      */
     delay?: number;
     /**
+     * Ms to hold at the last step's cursor position after the loop finishes, before gliding
+     * back to `start`. Use this for a reset pause — not a trailing `{ wait }`, which still
+     * runs before the return glide.
+     */
+    loopPauseMs?: number;
+    /**
      * How much of the root must be on screen for the show to run, as a fraction
      * of its size. Default 1 — the whole thing.
      */

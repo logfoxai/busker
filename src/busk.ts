@@ -118,6 +118,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     const visibility = routine.visibility ?? 1;
     const canPlay = routine.canPlay ?? ((): boolean => true);
     const delayMs = routine.delay ?? 0;
+    const loopPauseMs = routine.loopPauseMs ?? 0;
     const steps = routine.steps;
     const clickTargets = [
         ...new Set([
@@ -276,7 +277,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     function closingBeat(): Beat {
         const close = glideBeat(-1, 'close', null, start);
 
-        close.holdMs = Math.max(0, ringUntil - clock);
+        close.holdMs = Math.max(0, ringUntil - clock) + loopPauseMs;
         if (loopMs === 0 && close.holdMs + close.glideMs === 0) close.waitMs = EMPTY_LOOP_HOLD_MS;
 
         return close;
