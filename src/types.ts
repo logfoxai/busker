@@ -89,9 +89,9 @@ export interface Routine {
      */
     delay?: number;
     /**
-     * Ms to hold at the last step's cursor position after the loop finishes, before gliding
-     * back to `start`. Use this for a reset pause — not a trailing `{ wait }`, which still
-     * runs before the return glide.
+     * Ms to rest at `start` after the return glide, before the next lap. Use this for a
+     * between-loop beat — not a trailing `{ wait }` on the last step, which runs before
+     * the return glide.
      */
     loopPauseMs?: number;
     /**

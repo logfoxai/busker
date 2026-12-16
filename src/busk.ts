@@ -277,8 +277,11 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     function closingBeat(): Beat {
         const close = glideBeat(-1, 'close', null, start);
 
-        close.holdMs = Math.max(0, ringUntil - clock) + loopPauseMs;
-        if (loopMs === 0 && close.holdMs + close.glideMs === 0) close.waitMs = EMPTY_LOOP_HOLD_MS;
+        close.holdMs = Math.max(0, ringUntil - clock);
+        close.waitMs = loopPauseMs;
+        if (loopMs === 0 && close.holdMs + close.glideMs + close.waitMs === 0) {
+            close.waitMs = EMPTY_LOOP_HOLD_MS;
+        }
 
         return close;
     }

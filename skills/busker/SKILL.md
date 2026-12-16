@@ -14,7 +14,7 @@ The [README](https://raw.githubusercontent.com/logfoxai/busker/main/README.md) i
 4. **Targets are selectors, looked up when the step starts.** Never pass coordinates for something in the DOM.
 5. **Glide timing lives only in the routine's `motion`.** Steps carry no durations except `wait`.
 6. **One step list for every layout.** A step whose target is not shown is skipped, `wait` included. Mark layout-specific steps `optional: true`. Never keep separate phone and desktop routines or rebuild on a media query.
-7. **Do not end with a `{ move }` back home.** The loop already glides back to `start`. For a pause after `{ run }` reset before that glide, use `loopPauseMs`, not a trailing `{ wait }`.
+7. **Do not end with a `{ move }` back home.** The loop already glides back to `start`. For a between-loop rest at `start`, use `loopPauseMs`, not a trailing `{ wait }` on the last step.
 8. **`click` steps plus `clickTargets` are the full list of clickable things.** List in `clickTargets` only what the show never clicks. Never keep a parallel CSS list of `cursor: pointer` selectors.
 9. **Write plain `:hover` and `:active`.** Busker rewrites page stylesheets at mount to match its cursor. Do not add `.is-hover` / `.is-pressed` rules, except for styles busker cannot see: cross-origin sheets, sheets added after mount, and shadow DOM.
 10. **Pointer handlers already see the demo cursor.** It sends real pointer events with `pointerType: 'busker'`. Never mirror `is-hover` into state with a MutationObserver, and never use `event.isTrusted` to tell the demo from a visitor (every scripted click is untrusted).

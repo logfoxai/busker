@@ -870,7 +870,7 @@ test('each beat presses once, and the loop starts over from the top', (assert) =
 
 });
 
-test('loopPauseMs holds at the end pose before the return glide', (assert) => {
+test('loopPauseMs rests at start after the return glide before the next lap', (assert) => {
 
     let clicks = 0;
     const {root, startShow, tick} = stage(() => ({
@@ -884,14 +884,18 @@ test('loopPauseMs holds at the end pose before the return glide', (assert) => {
         clicks += 1;
     });
 
+    const cursor = root.querySelector<HTMLElement>('[data-cursor]');
+
     startShow();
     tick(350);
     assert.equal(clicks, 1);
 
-    // Without loopPauseMs the second press lands around t=1300; the extra 500ms holds first.
-    tick(900);
+    // The glide home ends at 700. The cursor rests at start until 1200, then the next lap presses at 1500.
+    tick(650);
+    assert.equal(cursorPx(cursor?.style.translate ?? ''), [0, 0]);
+    tick(450);
     assert.equal(clicks, 1);
-    tick(600);
+    tick(100);
     assert.equal(clicks, 2);
 
 });
