@@ -21,6 +21,13 @@ The [README](https://raw.githubusercontent.com/logfoxai/busker/main/README.md) i
 11. **Set `freezeAt`** to the step whose target shows the point of the demo. Under reduced motion busker only hovers that target.
 12. **Call `destroy()` on unmount.**
 
+## Timing
+
+1. **After a click, wait for the change to finish animating, then long enough to read it.** About 500ms for a control that changes state, about 2s for a new page or panel.
+2. **Before heading for something that animates in, wait until it lands.** Put the `{ wait }` after the `{ run }` that shows it.
+3. **Rest between loops with `loopPauseMs`.** Demos on the same page share one value so they loop on one rhythm.
+4. **Never glide twice in a row.** Every glide ends in a click or a pause. A `{ move }` straight into the next glide looks like the cursor changing its mind.
+
 ## Changing busker itself
 
 Keep timing, easing, and interpolation pure (`src/timeline.ts`, `src/easing.ts`) with exhaustive unit tests. `src/busk.ts` is the DOM adapter, tested in happy-dom with a hand-driven clock; happy-dom does no layout, so every rect is zero.
