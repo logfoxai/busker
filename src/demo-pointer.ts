@@ -23,13 +23,15 @@ export interface DemoPointer {
 /**
  * Make the drawn cursor act like a mouse inside `root`: pointer events as the
  * element under it changes, and `is-hover` on that element and its ancestors
- * (the way `:hover` applies). Whoever moved last drives: a visitor's real
- * pointer moving in the root takes hover, and hands it back once it rests for
- * `VISITOR_IDLE_MS` or leaves.
+ * (the way `:hover` applies). `is-hover` always follows the drawn cursor. Hover
+ * events go quiet while a visitor's real pointer moves in the root, and pick
+ * back up once it rests for `VISITOR_IDLE_MS` or leaves.
  */
 export function demoPointer(root: HTMLElement): DemoPointer {
-    /** What is hovered, innermost first, stopping short of the root. */
+    /** What has `is-hover`, innermost first, stopping short of the root. */
     let chain: Element[] = [];
+    /** What pointer handlers were last told is hovered. */
+    let announced: Element[] = [];
     let at: [number, number] | null = null;
     /** Set by `hover()`, which names its element instead of hit testing. */
     let pinned: Element | null = null;
@@ -65,35 +67,38 @@ export function demoPointer(root: HTMLElement): DemoPointer {
 
     function setHover(el: Element | null, x: number, y: number): void {
         const next = chainOf(el);
-        const prev = chain;
-        const prevTarget = prev[0] ?? null;
-        const nextTarget = next[0] ?? null;
         const moved = !at || at[0] !== x || at[1] !== y;
 
         at = [x, y];
+        for (const node of chain) if (!next.includes(node)) node.classList.remove('is-hover');
+        for (const node of next) node.classList.add('is-hover');
+        chain = next;
+        if (!visitorDriving) announce(next, x, y, moved);
+    }
+
+    function announce(next: Element[], x: number, y: number, moved: boolean): void {
+        const prev = announced;
+        const prevTarget = prev[0] ?? null;
+        const nextTarget = next[0] ?? null;
 
         if (prevTarget === nextTarget) {
             if (nextTarget && moved) send('pointermove', nextTarget, x, y);
             return;
         }
 
-        chain = next;
+        announced = next;
 
         if (prevTarget) {
             send('pointerout', prevTarget, x, y, nextTarget);
             for (const node of prev) {
-                if (next.includes(node)) continue;
-                node.classList.remove('is-hover');
-                send('pointerleave', node, x, y, nextTarget);
+                if (!next.includes(node)) send('pointerleave', node, x, y, nextTarget);
             }
         }
 
         if (nextTarget) {
             send('pointerover', nextTarget, x, y, prevTarget);
             for (const node of [...next].reverse()) {
-                if (prev.includes(node)) continue;
-                node.classList.add('is-hover');
-                send('pointerenter', node, x, y, prevTarget);
+                if (!prev.includes(node)) send('pointerenter', node, x, y, prevTarget);
             }
             send('pointermove', nextTarget, x, y);
         }
@@ -124,8 +129,8 @@ export function demoPointer(root: HTMLElement): DemoPointer {
 
     const onVisitorMove = (event: PointerEvent): void => {
         if (!event.isTrusted || event.pointerType === DEMO_POINTER_TYPE) return;
+        if (at && !visitorDriving) announce([], at[0], at[1], false);
         visitorDriving = true;
-        letGo();
         clearTimeout(visitorIdleTimer);
         visitorIdleTimer = window.setTimeout(handBack, VISITOR_IDLE_MS);
     };
@@ -159,18 +164,10 @@ export function demoPointer(root: HTMLElement): DemoPointer {
     return {
         moveTo(clientX, clientY): void {
             pinned = null;
-            if (visitorDriving) {
-                at = [clientX, clientY];
-                return;
-            }
             setHover(hitTest(clientX, clientY), clientX, clientY);
         },
         hover(el, clientX, clientY): void {
             pinned = el;
-            if (visitorDriving) {
-                at = [clientX, clientY];
-                return;
-            }
             setHover(el, clientX, clientY);
         },
         down(el, clientX, clientY): void {

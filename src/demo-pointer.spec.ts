@@ -235,7 +235,7 @@ test('a press sends pointerdown and pointerup to the target', (assert) => {
 
 });
 
-test('a real pointer moving in the mock takes over hover', (assert) => {
+test('a real pointer moving in the mock silences demo hover events but keeps is-hover', (assert) => {
 
     const {root, log} = stage();
     const clock = fakeClock();
@@ -247,14 +247,14 @@ test('a real pointer moving in the mock takes over hover', (assert) => {
 
         visitorPointer(root, 'pointermove');
 
-        assert.equal(hovered(root), []);
+        assert.equal(hovered(root), ['nav', 'a']);
         assert.equal(log, ['pointerout a busker 50,10', 'pointerleave a busker 50,10', 'pointerleave nav busker 50,10']);
 
         log.length = 0;
         clock.advance(VISITOR_IDLE_MS - 1);
         pointer.moveTo(150, 10);
         assert.equal(log, []);
-        assert.equal(hovered(root), []);
+        assert.equal(hovered(root), ['nav', 'b']);
     } finally {
         pointer.destroy();
         clock.restore();
@@ -262,22 +262,31 @@ test('a real pointer moving in the mock takes over hover', (assert) => {
 
 });
 
-test('a real pointer resting in the mock hands hover back to the demo cursor', (assert) => {
+test('a real pointer resting in the mock hands hover events back to the demo cursor', (assert) => {
 
-    const {root} = stage();
+    const {root, log} = stage();
     const clock = fakeClock();
     const pointer = demoPointer(root);
 
     try {
         pointer.moveTo(50, 10);
         visitorPointer(root, 'pointermove');
-        clock.advance(VISITOR_IDLE_MS);
         pointer.moveTo(150, 10);
+        log.length = 0;
+        clock.advance(VISITOR_IDLE_MS);
 
         assert.equal(hovered(root), ['nav', 'b']);
+        assert.equal(log, [
+            'pointerover b busker 150,10',
+            'pointerenter nav busker 150,10',
+            'pointerenter b busker 150,10',
+            'pointermove b busker 150,10',
+        ]);
 
+        log.length = 0;
         visitorPointer(root, 'pointermove');
-        assert.equal(hovered(root), [], 'moving again takes it back');
+        assert.equal(hovered(root), ['nav', 'b']);
+        assert.equal(log, ['pointerout b busker 150,10', 'pointerleave b busker 150,10', 'pointerleave nav busker 150,10'], 'moving again silences it');
     } finally {
         pointer.destroy();
         clock.restore();
@@ -285,9 +294,9 @@ test('a real pointer resting in the mock hands hover back to the demo cursor', (
 
 });
 
-test('a real pointer leaving the mock hands hover back right away', (assert) => {
+test('a real pointer leaving the mock hands hover events back right away', (assert) => {
 
-    const {root} = stage();
+    const {root, log} = stage();
     const clock = fakeClock();
     const pointer = demoPointer(root);
 
@@ -295,9 +304,11 @@ test('a real pointer leaving the mock hands hover back right away', (assert) => 
         pointer.moveTo(50, 10);
         visitorPointer(root, 'pointermove');
         pointer.moveTo(150, 10);
+        log.length = 0;
         visitorPointer(root, 'pointerleave');
 
         assert.equal(hovered(root), ['nav', 'b']);
+        assert.equal(log[0], 'pointerover b busker 150,10');
     } finally {
         pointer.destroy();
         clock.restore();
@@ -305,19 +316,21 @@ test('a real pointer leaving the mock hands hover back right away', (assert) => 
 
 });
 
-test('a hover() held still comes back once a real pointer rests, without another call', (assert) => {
+test('a hover() held still sends its events once a real pointer rests, without another call', (assert) => {
 
-    const {root, get} = stage();
+    const {root, get, log} = stage();
     const clock = fakeClock();
     const pointer = demoPointer(root);
 
     try {
         pointer.hover(get('#c'), 250, 10);
         visitorPointer(root, 'pointermove');
-        assert.equal(hovered(root), []);
+        assert.equal(hovered(root), ['section', 'c']);
 
+        log.length = 0;
         clock.advance(VISITOR_IDLE_MS);
         assert.equal(hovered(root), ['section', 'c']);
+        assert.equal(log[0], 'pointerover c busker 250,10');
     } finally {
         pointer.destroy();
         clock.restore();
@@ -346,19 +359,21 @@ test('leave() lets go of the hover and the pointer stays out until it moves agai
 
 });
 
-test('hover() while a real pointer is moving in the mock shows once it leaves', (assert) => {
+test('hover() while a real pointer is moving in the mock shows at once and sends events once it leaves', (assert) => {
 
-    const {root, get} = stage();
+    const {root, get, log} = stage();
     const clock = fakeClock();
     const pointer = demoPointer(root);
 
     try {
         visitorPointer(root, 'pointermove');
         pointer.hover(get('#c'), 250, 10);
-        assert.equal(hovered(root), []);
+        assert.equal(hovered(root), ['section', 'c']);
+        assert.equal(log, []);
 
         visitorPointer(root, 'pointerleave');
         assert.equal(hovered(root), ['section', 'c']);
+        assert.equal(log[0], 'pointerover c busker 250,10');
     } finally {
         pointer.destroy();
         clock.restore();

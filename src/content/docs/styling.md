@@ -74,7 +74,7 @@ The drawn cursor acts like a mouse inside the root. Each frame, busker finds the
 
 The element under the cursor and each of its ancestors up to the root get `is-hover`, the same set `:hover` would match. Things the cursor passes over light up while it is over them. Pointer-driven code in your mock (tooltips on `pointerenter`, a chart that follows `pointermove`) reacts to the demo cursor without any busker-specific wiring.
 
-Whoever moved last drives. While a visitor's real pointer moves inside the root, busker leaves its hover, stops sending events, and clears `is-hover`, so only the visitor's `:hover` shows. Once the real pointer rests for 1.5s, or leaves the root, busker picks up from whatever is under the drawn cursor, so a mouse parked on a big mock does not stop the demo from hovering. It also lets go of its hover when the show pauses, steps aside, or is destroyed.
+`is-hover` always follows the drawn cursor, so a visitor's mouse in the mock shows both its own `:hover` and the demo's. Only the hover events go quiet: while a visitor's real pointer moves inside the root, busker sends `pointerout` / `pointerleave` and holds back further hover events, so your handlers see one pointer at a time. Once the real pointer rests for 1.5s, or leaves the root, busker sends `pointerover` / `pointerenter` for whatever is under the drawn cursor and carries on. It also lets go of its hover when the show pauses, steps aside, or is destroyed.
 
 ### How `:hover` and `:active` match it
 
