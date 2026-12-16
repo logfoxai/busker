@@ -89,6 +89,12 @@ export interface Routine {
      */
     delay?: number;
     /**
+     * Ms to rest at `start` after the return glide, before the next lap. Use this for a
+     * between-loop beat — not a trailing `{ wait }` on the last step, which runs before
+     * the return glide.
+     */
+    loopPauseMs?: number;
+    /**
      * How much of the root must be on screen for the show to run, as a fraction
      * of its size. Default 1 — the whole thing.
      */

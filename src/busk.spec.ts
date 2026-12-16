@@ -870,6 +870,36 @@ test('each beat presses once, and the loop starts over from the top', (assert) =
 
 });
 
+test('loopPauseMs rests at start after the return glide before the next lap', (assert) => {
+
+    let clicks = 0;
+    const {root, startShow, tick} = stage(() => ({
+        motion: TEST_MOTION,
+        loopPauseMs: 500,
+        steps: [{click: '[data-nav-item="alerts"]'}],
+        clickTargets: ROUTINE_CLICK_TARGETS,
+    }));
+
+    root.querySelector('[data-nav-item="alerts"]')?.addEventListener('click', () => {
+        clicks += 1;
+    });
+
+    const cursor = root.querySelector<HTMLElement>('[data-cursor]');
+
+    startShow();
+    tick(350);
+    assert.equal(clicks, 1);
+
+    // The glide home ends at 700. The cursor rests at start until 1200, then the next lap presses at 1500.
+    tick(650);
+    assert.equal(cursorPx(cursor?.style.translate ?? ''), [0, 0]);
+    tick(450);
+    assert.equal(clicks, 1);
+    tick(100);
+    assert.equal(clicks, 2);
+
+});
+
 test('a frame jump past loop end keeps leftover time in the next loop', (assert) => {
 
     let clicks = 0;
