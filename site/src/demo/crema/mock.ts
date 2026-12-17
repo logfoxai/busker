@@ -1,5 +1,5 @@
 /** Crema splash mock — click handlers and panel state (not part of busker). */
-export function wireCremaMock(root: HTMLElement): (open?: string) => void {
+export function wireCremaMock(root: HTMLElement): void {
     const panel = root.querySelector('[data-panel]');
     const summaryPlan = root.querySelector('[data-summary-plan]');
     const summaryPrice = root.querySelector('[data-summary-price]');
@@ -13,11 +13,6 @@ export function wireCremaMock(root: HTMLElement): (open?: string) => void {
         root.querySelectorAll<HTMLElement>('[data-nav-item]').forEach((el) => {
             el.classList.toggle('is-active', el.dataset.navItem === nav);
         });
-    };
-
-    const reset = (scene = 'beans'): void => {
-        showScene(scene);
-        panel?.classList.remove('is-open');
     };
 
     root.addEventListener('click', (event) => {
@@ -54,6 +49,5 @@ export function wireCremaMock(root: HTMLElement): (open?: string) => void {
         }
     });
 
-    reset();
-    return reset;
+    showScene('beans');
 }
