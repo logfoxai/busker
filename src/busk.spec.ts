@@ -860,9 +860,9 @@ test('each beat presses once, and the loop starts over from the top', (assert) =
     tick(50);
     assert.equal(clicks, 1);
 
-    // The loop ends at 1100 (row click at 700, its ring until 1000, glide home),
-    // so the next lap presses alerts at 1400.
-    tick(900);
+    // The glide home ends at 1100 (row click at 700, its ring until 1000), the default
+    // loop pause rests until 2100, so the next lap presses alerts at 2400.
+    tick(1900);
     assert.equal(root.querySelector('[data-panel="home"]')?.classList.contains('is-active'), true);
     assert.equal(clicks, 1);
     tick(50);
@@ -900,6 +900,31 @@ test('loopPauseMs rests at start after the return glide before the next lap', (a
 
 });
 
+test('loops rest 1s at start by default before the next lap', (assert) => {
+
+    let clicks = 0;
+    const {root, startShow, tick} = stage(() => ({
+        motion: TEST_MOTION,
+        steps: [{click: '[data-nav-item="alerts"]'}],
+        clickTargets: ROUTINE_CLICK_TARGETS,
+    }));
+
+    root.querySelector('[data-nav-item="alerts"]')?.addEventListener('click', () => {
+        clicks += 1;
+    });
+
+    startShow();
+    tick(350);
+    assert.equal(clicks, 1);
+
+    // The glide home ends at 700. The cursor rests at start until 1700, then the next lap presses at 2000.
+    tick(1550);
+    assert.equal(clicks, 1);
+    tick(100);
+    assert.equal(clicks, 2);
+
+});
+
 test('a frame jump past loop end keeps leftover time in the next loop', (assert) => {
 
     let clicks = 0;
@@ -914,7 +939,7 @@ test('a frame jump past loop end keeps leftover time in the next loop', (assert)
     assert.equal(clicks, 1);
 
     // One big delta past duration — second loop should still reach the alerts press.
-    tick(2000);
+    tick(3000);
     assert.equal(clicks, 2);
 
 });
@@ -1013,8 +1038,8 @@ test('run steps fire once per loop', (assert) => {
     assert.equal(runs, 1);
     tick(150);
     assert.equal(runs, 11);
-    // Alerts clicks at 500; its ring runs to 800, then the glide home ends the loop at 900.
-    tick(670);
+    // Alerts clicks at 500; its ring runs to 800, the glide home ends at 900, and the default loop pause ends the loop at 1900.
+    tick(1670);
     assert.equal(runs, 11);
     tick(80);
     assert.equal(runs, 12);
