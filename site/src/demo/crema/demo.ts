@@ -15,6 +15,6 @@ export function initCremaDemo(): void {
             {click: '[data-checkout]', wait: 1600},
             {click: '[data-close]'},
         ],
-        clickTargets: ['[data-bean], [data-plan], [data-checkout], [data-close]'],
+        clickTargets: ['[data-nav-item], [data-bean], [data-plan]'],
     });
 }
