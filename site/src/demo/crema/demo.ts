@@ -9,13 +9,13 @@ export function initCremaDemo(): void {
     wireCremaMock(root);
 
     busk(root, {
-        start: [0.55, 0.3],
+        // Where Close sits, so the loop restarts without a return glide.
+        start: [0.5, 0.635],
         steps: [
-            {wait: 900},
-            {click: '[data-bean="huila"]', wait: 1500},
-            {click: '[data-plan="duo"]', wait: 2200},
-            {click: '[data-checkout]', wait: 2600},
-            {click: '[data-close]', wait: 900},
+            {click: '[data-bean="huila"]', wait: 1600},
+            {click: '[data-plan="duo"]', wait: 1600},
+            {click: '[data-checkout]', wait: 1600},
+            {click: '[data-close]', wait: 1600},
         ],
         clickTargets: ['[data-bean], [data-plan], [data-checkout], [data-close]'],
     });
