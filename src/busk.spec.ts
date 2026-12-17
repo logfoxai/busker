@@ -1057,7 +1057,9 @@ test('loops rest 1s at start by default before the next lap', (assert) => {
     }));
 
     root.querySelector('[data-nav-item="alerts"]')?.addEventListener('click', () => {
+
         clicks += 1;
+
     });
 
     startShow();
@@ -1195,7 +1197,8 @@ test('run steps fire once per loop', (assert) => {
     assert.equal(runs, 1);
     tick(150);
     assert.equal(runs, 11);
-    // Alerts clicks at 500; its ring runs to 800, the glide home ends at 900, and the default loop pause ends the loop at 1900.
+    // Alerts clicks at 500; its ring runs to 800, the glide home ends at 900,
+    // and the default loop pause ends the loop at 1900.
     tick(1670);
     assert.equal(runs, 11);
     tick(80);
