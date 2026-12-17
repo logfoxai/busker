@@ -15,6 +15,7 @@ export function initCremaDemo(): void {
             {click: '[data-checkout]', wait: 1600},
             {click: '[data-close]'},
         ],
+        // Every step's click target is already clickable for the visitor; list only the other things they can click.
         clickTargets: ['[data-nav-item], [data-bean], [data-plan]'],
     });
 }
