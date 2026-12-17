@@ -27,6 +27,7 @@ export interface DemoPointer {
  * events go quiet while a visitor's real pointer moves in the root, and pick
  * back up once it rests for `VISITOR_IDLE_MS` or leaves.
  */
+// eslint-disable-next-line max-lines-per-function
 export function demoPointer(root: HTMLElement): DemoPointer {
 
     /** What has `is-hover`, innermost first, stopping short of the root. */

@@ -23,7 +23,10 @@ const HINT_MS = 1500;
 const LOOP_RETURN_MIN_PX = 1;
 /** A loop that skipped every timed step waits this long, so `run` steps don't fire every frame. */
 const EMPTY_LOOP_HOLD_MS = 1000;
-/** A frame that comes late (throttled tab, long task) plays at most this much, so the show resumes instead of skipping ahead. */
+/**
+ * A frame that comes late (throttled tab, long task) plays at most this much,
+ * so the show resumes instead of skipping ahead.
+ */
 const MAX_FRAME_MS = 100;
 
 /** Steps that have already warned about being skipped, per root, for the life of the page. */
@@ -121,6 +124,7 @@ function mountDemoCursor(root: HTMLElement): {el: HTMLElement; owned: boolean} {
  * UI state (scenes, modals, etc.) is yours — use real click handlers and `{ run }`
  * steps. Busker creates `[data-cursor]` when your markup omits it.
  */
+// eslint-disable-next-line max-lines-per-function
 export function busk(root: HTMLElement, routine: Routine): Busker {
 
     // Bundlers replace NODE_ENV at build time, so production bundles drop the validator and runtyp.
@@ -189,7 +193,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
 
         const rootRect = root.getBoundingClientRect();
 
-        return [rect.left - rootRect.left + rect.width / 2, rect.top - rootRect.top + rect.height / 2];
+        return [rect.left - rootRect.left + (rect.width / 2), rect.top - rootRect.top + (rect.height / 2)];
 
     }
 
@@ -330,6 +334,83 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
 
     }
 
+    function runStep(index: number, step: Extract<Step, {run: unknown}>): void {
+
+        emit('start', index, null);
+        try {
+
+            step.run();
+
+        } catch {
+            // Routine `run` steps must not take down the show mid-loop.
+        }
+
+    }
+
+    function clickBeat(index: number, step: Extract<Step, {click: unknown}>): Beat | null {
+
+        const el = queryShown(step.click);
+
+        if (!el) {
+
+            skip(index);
+            return null;
+
+        }
+        emit('start', index, el);
+
+        const next = glideBeat(index, 'click', el, null);
+
+        next.dwellMs = motion.dwellMs;
+        next.pressMs = PRESS_MS;
+        next.waitMs = step.wait ?? 0;
+
+        return next;
+
+    }
+
+    function moveBeat(index: number, step: Extract<Step, {move: unknown}>): Beat | null {
+
+        const el = typeof step.move === 'string' ? queryShown(step.move) : null;
+
+        if (typeof step.move === 'string' && !el) {
+
+            skip(index);
+            return null;
+
+        }
+        emit('start', index, el);
+
+        const next = glideBeat(index, 'move', el, typeof step.move === 'string' ? null : step.move);
+
+        next.waitMs = step.wait ?? 0;
+
+        return next;
+
+    }
+
+    /** The beat for one step, or null when the step takes no time (run steps, skipped targets). */
+    function stepBeat(index: number, step: Step): Beat | null {
+
+        if ('run' in step) {
+
+            runStep(index, step);
+            return null;
+
+        }
+        if ('click' in step) return clickBeat(index, step);
+        if ('move' in step) return moveBeat(index, step);
+
+        emit('start', index, null);
+
+        const pause = blankBeat(index, 'wait');
+
+        pause.waitMs = step.wait;
+
+        return pause;
+
+    }
+
     /**
      * Start whatever comes next: run steps fire, steps whose target is not shown
      * are skipped, and the first step that takes time becomes the beat. Returns
@@ -345,69 +426,9 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
             nextIndex += 1;
             if (!step) continue;
 
-            if ('run' in step) {
+            const next = stepBeat(index, step);
 
-                emit('start', index, null);
-                try {
-
-                    step.run();
-
-                } catch {
-                    // Routine `run` steps must not take down the show mid-loop.
-                }
-                continue;
-
-            }
-
-            if ('click' in step) {
-
-                const el = queryShown(step.click);
-
-                if (!el) {
-
-                    skip(index);
-                    continue;
-
-                }
-                emit('start', index, el);
-
-                const next = glideBeat(index, 'click', el, null);
-
-                next.dwellMs = motion.dwellMs;
-                next.pressMs = PRESS_MS;
-                next.waitMs = step.wait ?? 0;
-
-                return next;
-
-            }
-
-            if ('move' in step) {
-
-                const el = typeof step.move === 'string' ? queryShown(step.move) : null;
-
-                if (typeof step.move === 'string' && !el) {
-
-                    skip(index);
-                    continue;
-
-                }
-                emit('start', index, el);
-
-                const next = glideBeat(index, 'move', el, typeof step.move === 'string' ? null : step.move);
-
-                next.waitMs = step.wait ?? 0;
-
-                return next;
-
-            }
-
-            emit('start', index, null);
-
-            const pause = blankBeat(index, 'wait');
-
-            pause.waitMs = step.wait;
-
-            return pause;
+            if (next) return next;
 
         }
 
@@ -782,7 +803,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
 
     };
 
-    const syncViewportPlayback = (): void => {
+    function syncViewportPlayback(): void {
 
         if (reducedMotion) {
 
@@ -823,7 +844,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
 
         play();
 
-    };
+    }
 
     const scheduleSyncViewportPlayback = (): void => {
 
@@ -870,6 +891,15 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         else syncViewportPlayback();
 
     };
+
+    const observer = new IntersectionObserver(
+        () => {
+
+            syncViewportPlayback();
+
+        },
+        {threshold: [...new Set([0, visibility, 1])]},
+    );
 
     function destroy(): void {
 
@@ -920,16 +950,6 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
 
     draw();
     root.classList.add('busker');
-
-    const observer = new IntersectionObserver(
-        () => {
-
-            syncViewportPlayback();
-
-        },
-        {threshold: [...new Set([0, visibility, 1])]},
-    );
-
     observer.observe(root);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('scroll', scheduleSyncViewportPlayback, {passive: true});

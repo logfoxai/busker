@@ -5,7 +5,7 @@ const BEzier_A = (t: number, p0: number, p1: number, p2: number, p3: number): nu
 
     const u = 1 - t;
 
-    return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+    return (u * u * u * p0) + (3 * u * u * t * p1) + (3 * u * t * t * p2) + (t * t * t * p3);
 
 };
 
@@ -67,7 +67,7 @@ export function cubicBezierEasingCached(curve: CubicBezier, steps = 256): (t: nu
         const hi = Math.min(lo + 1, steps);
         const w = f - lo;
 
-        return lut[lo]! * (1 - w) + lut[hi]! * w;
+        return (lut[lo]! * (1 - w)) + (lut[hi]! * w);
 
     };
 

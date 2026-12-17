@@ -99,8 +99,7 @@ function pointer(
     type: string,
     x: number,
     y: number,
-    pointerType = 'mouse',
-    relatedTarget: EventTarget | null = null,
+    {pointerType = 'mouse', relatedTarget = null}: {pointerType?: string; relatedTarget?: EventTarget | null} = {},
 ): void {
 
     const event = new Event(type) as PointerEvent;
@@ -114,8 +113,8 @@ function pointer(
 /** Hint shows on pointermove, not pointerenter. */
 function hover(root: HTMLElement, x: number, y: number, pointerType = 'mouse'): void {
 
-    pointer(root, 'pointerenter', x, y, pointerType);
-    pointer(root, 'pointermove', x, y, pointerType);
+    pointer(root, 'pointerenter', x, y, {pointerType});
+    pointer(root, 'pointermove', x, y, {pointerType});
 
 }
 
@@ -538,7 +537,7 @@ test('hides on pointerleave to outside the mock even when :hover lingers on the 
     const el = document.body.querySelector<HTMLElement>('[data-explore-hint]')!;
 
     hover(root, 150, 150);
-    pointer(root, 'pointerleave', 150, 150, 'mouse', outside);
+    pointer(root, 'pointerleave', 150, 150, {relatedTarget: outside});
 
     assert.equal(el.classList.contains('is-visible'), false);
     assert.equal(el.classList.contains('is-hiding'), true);

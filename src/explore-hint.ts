@@ -75,6 +75,7 @@ function ignoresPointer(event: PointerEvent): boolean {
 /** Settle after pop-out; keep ≥ longest transition on `.is-hiding [data-explore-hint-pop]` in busker.css. */
 const POP_OUT_MS = 320;
 
+// eslint-disable-next-line max-lines-per-function
 export function exploreHint(
     root: HTMLElement,
     config: boolean | string | ExploreHintConfig,
@@ -301,6 +302,34 @@ export function exploreHint(
 
     registerHint(registryEntry);
 
+    const startTail = (): void => {
+
+        if (tailDocument) return;
+        tailDocument = true;
+        document.addEventListener('pointermove', onTailMove, moveOpts);
+
+    };
+
+    /** Run `finishPop` once the pill's fade-out ends, or after a timeout if no transition fires. */
+    const finishAfterPopOut = (finishPop: () => void): void => {
+
+        const onPopTransitionEnd = (event: TransitionEvent): void => {
+
+            if (event.target !== pop || event.propertyName !== 'opacity') return;
+            pop.removeEventListener('transitionend', onPopTransitionEnd);
+            if (hint.classList.contains('is-hiding') && !hint.classList.contains('is-visible')) {
+
+                finishPop();
+
+            }
+
+        };
+
+        pop.addEventListener('transitionend', onPopTransitionEnd);
+        popOutTimer = window.setTimeout(finishPop, POP_OUT_MS + 80);
+
+    };
+
     const popOut = (endVisitWhenDone = false): void => {
 
         if (!hint.classList.contains('is-visible')) return;
@@ -325,26 +354,8 @@ export function exploreHint(
         }
         void pop.offsetWidth;
         hint.classList.add('is-hiding');
-        if (!tailDocument) {
-
-            tailDocument = true;
-            document.addEventListener('pointermove', onTailMove, moveOpts);
-
-        }
-        const onPopTransitionEnd = (event: TransitionEvent): void => {
-
-            if (event.target !== pop || event.propertyName !== 'opacity') return;
-            pop.removeEventListener('transitionend', onPopTransitionEnd);
-            if (hint.classList.contains('is-hiding') && !hint.classList.contains('is-visible')) {
-
-                finishPop();
-
-            }
-
-        };
-
-        pop.addEventListener('transitionend', onPopTransitionEnd);
-        popOutTimer = window.setTimeout(finishPop, POP_OUT_MS + 80);
+        startTail();
+        finishAfterPopOut(finishPop);
 
     };
 
@@ -374,7 +385,7 @@ export function exploreHint(
 
     };
 
-    const onVisiblePointer = (event: PointerEvent): void => {
+    function onVisiblePointer(event: PointerEvent): void {
 
         if (gone || ignoresPointer(event)) return;
         if (!hint.classList.contains('is-visible')) return;
@@ -389,14 +400,14 @@ export function exploreHint(
         schedulePlace(event);
         exitIfPointerLeftMock(null, true);
 
-    };
+    }
 
-    const onTailMove = (event: PointerEvent): void => {
+    function onTailMove(event: PointerEvent): void {
 
         if (gone || ignoresPointer(event) || !hint.classList.contains('is-hiding')) return;
         schedulePlace(event);
 
-    };
+    }
 
     const onEnter = (event: PointerEvent): void => {
 
@@ -405,10 +416,10 @@ export function exploreHint(
 
     };
 
-    const exitIfPointerLeftMock = (
+    function exitIfPointerLeftMock(
         related: EventTarget | null,
         onlyIfOutsideBox = false,
-    ): void => {
+    ): void {
 
         if (host.leave?.()) return;
         if (hint.classList.contains('is-hiding')) return;
@@ -438,7 +449,7 @@ export function exploreHint(
         }
         popOut(true);
 
-    };
+    }
 
     const onRootMove = (event: PointerEvent): void => {
 

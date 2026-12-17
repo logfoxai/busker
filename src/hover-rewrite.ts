@@ -11,6 +11,21 @@ function isIdentChar(ch: string | undefined): boolean {
 
 }
 
+/** The paired pseudo-class whose single `:` sits at `i`, when it is a whole token. */
+function pairedPseudoAt(selector: string, i: number): string | undefined {
+
+    if (selector[i - 1] === ':' || selector[i + 1] === ':') return undefined;
+
+    return Object.keys(PAIRS).find((pseudo) => {
+
+        const after = selector[i + 1 + pseudo.length];
+
+        return selector.startsWith(pseudo, i + 1) && !isIdentChar(after) && after !== '(';
+
+    });
+
+}
+
 /**
  * `:hover` → `:is(:hover, .is-hover)` and `:active` → `:is(:active, .is-pressed)`,
  * for whole pseudo-class tokens outside strings, attribute selectors, and
@@ -44,25 +59,19 @@ export function rewriteHoverSelector(selector: string): string {
 
         }
 
-        if (ch === '"' || ch === '\'') quote = ch;
-        else if (ch === '[') bracketDepth += 1;
-        else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
-        else if (ch === ':' && bracketDepth === 0 && selector[i - 1] !== ':' && selector[i + 1] !== ':') {
+        const name = ch === ':' && bracketDepth === 0 ? pairedPseudoAt(selector, i) : undefined;
 
-            const name = Object.keys(PAIRS).find(
-                (pseudo) => selector.startsWith(pseudo, i + 1) && !isIdentChar(selector[i + 1 + pseudo.length]) && selector[i + 1 + pseudo.length] !== '(',
-            );
+        if (name) {
 
-            if (name) {
-
-                out += PAIRS[name];
-                i += name.length;
-                continue;
-
-            }
+            out += PAIRS[name];
+            i += name.length;
+            continue;
 
         }
 
+        if (ch === '"' || ch === '\'') quote = ch;
+        else if (ch === '[') bracketDepth += 1;
+        else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
         out += ch;
 
     }
