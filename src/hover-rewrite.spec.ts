@@ -35,7 +35,7 @@ test('rewriteHoverSelector: leaves other pseudo-classes that start the same way'
 test('rewriteHoverSelector: leaves strings, attribute selectors, and escaped class names', (assert) => {
 
     assert.equal(rewriteHoverSelector('[data-x=":hover"]'), '[data-x=":hover"]');
-    assert.equal(rewriteHoverSelector("[title*=':active'] b"), "[title*=':active'] b");
+    assert.equal(rewriteHoverSelector('[title*=\':active\'] b'), '[title*=\':active\'] b');
     assert.equal(rewriteHoverSelector('a[href]:hover'), 'a[href]:is(:hover, .is-hover)');
     assert.equal(
         rewriteHoverSelector('.hover\\:underline:hover'),

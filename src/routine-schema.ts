@@ -19,12 +19,12 @@ const gateCallback = p.custom(
 
 const point = p.custom(
     (input: unknown): input is [number, number] =>
-        Array.isArray(input) &&
-        input.length === 2 &&
-        typeof input[0] === 'number' &&
-        typeof input[1] === 'number' &&
-        Number.isFinite(input[0]) &&
-        Number.isFinite(input[1]),
+        Array.isArray(input)
+        && input.length === 2
+        && typeof input[0] === 'number'
+        && typeof input[1] === 'number'
+        && Number.isFinite(input[0])
+        && Number.isFinite(input[1]),
     'must be [x, y] with finite numbers',
 );
 
@@ -60,9 +60,9 @@ const step = p.union(
 
 const cubicBezier = p.custom(
     (input: unknown): input is [number, number, number, number] =>
-        Array.isArray(input) &&
-        input.length === 4 &&
-        input.every((n) => typeof n === 'number' && Number.isFinite(n)),
+        Array.isArray(input)
+        && input.length === 4
+        && input.every((n) => typeof n === 'number' && Number.isFinite(n)),
     'must be four finite numbers',
 );
 
@@ -108,9 +108,13 @@ export type RoutineInput = Infer<typeof routine>;
 const steps = p.array(step, {len: {min: 1}});
 
 export function validateRoutine(value: unknown): ReturnType<Pred<RoutineInput>> {
+
     return routine(value);
+
 }
 
 export function validateSteps(value: unknown): ReturnType<Pred<Infer<typeof steps>>> {
+
     return steps(value);
+
 }

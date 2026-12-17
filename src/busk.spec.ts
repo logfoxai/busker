@@ -42,19 +42,25 @@ class FakeObserver implements IntersectionObserver {
     private readonly callback: IntersectionObserverCallback;
 
     constructor(callback: IntersectionObserverCallback) {
+
         this.callback = callback;
         observers.push(this);
+
     }
 
     observe(): void {}
     unobserve(): void {}
     disconnect(): void {}
     takeRecords(): IntersectionObserverEntry[] {
+
         return [];
+
     }
 
     fire(): void {
+
         this.callback([], this);
+
     }
 
 }
@@ -65,16 +71,23 @@ class FakeObserver implements IntersectionObserver {
  * that goes away when its panel is hidden, the way a real mock would.
  */
 function wireTestMock(root: HTMLElement): {showPanel: (panel: string) => void} {
+
     const showPanel = (panel: string): void => {
+
         root.querySelectorAll<HTMLElement>('[data-panel]').forEach((el) => {
+
             el.classList.toggle('is-active', el.dataset.panel === panel);
+
         });
 
         const navKey = root.querySelector<HTMLElement>(`[data-panel="${panel}"]`)?.dataset.nav;
 
         root.querySelectorAll<HTMLElement>('[data-nav-item]').forEach((el) => {
+
             el.classList.toggle('is-active', el.dataset.navItem === navKey);
+
         });
+
     };
 
     root.querySelector('[data-nav-item="home"]')?.addEventListener('click', () => showPanel('home'));
@@ -86,11 +99,13 @@ function wireTestMock(root: HTMLElement): {showPanel: (panel: string) => void} {
     showPanel(initial);
 
     return {showPanel};
+
 }
 
 function stage(
     buildRoutine: (showPanel: (panel: string) => void) => Routine = defaultRoutine,
 ): Stage & {showPanel: (panel: string) => void} {
+
     document.body.innerHTML = `<div id="root">${MOCK}</div>`;
 
     const root = document.getElementById('root');
@@ -99,13 +114,17 @@ function stage(
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 800, 600);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => {
+
             const panel = el.closest('[data-panel]');
 
             return panel && !panel.classList.contains('is-active')
                 ? new DOMRect(0, 0, 0, 0)
                 : new DOMRect(100, 50, 80, 20);
+
         };
+
     });
 
     observers.length = 0;
@@ -128,9 +147,11 @@ function stage(
         showPanel,
         startShow: () => observers[0].fire(),
         tick: (ms): void => {
+
             let left = ms;
 
             do {
+
                 const step = Math.min(left, FRAME_MS);
 
                 now += step;
@@ -140,18 +161,23 @@ function stage(
 
                 queued = [];
                 for (const cb of due) cb(now);
+
             } while (left > 0);
+
         },
         stall: (ms): void => {
+
             now += ms;
 
             const due = queued;
 
             queued = [];
             for (const cb of due) cb(now);
+
         },
         clickAsVisitor: (selector) => root.querySelector<HTMLElement>(selector)?.click(),
     };
+
 }
 
 /** Every glide takes 100ms whatever the distance, so step timings are round numbers. */
@@ -169,14 +195,17 @@ const ROUTINE_STEPS: Routine['steps'] = [
 ];
 
 function defaultRoutine(showPanel: (panel: string) => void): Routine {
+
     return {
         motion: TEST_MOTION,
         steps: [...ROUTINE_STEPS, {run: (): void => showPanel('home')}],
         clickTargets: ROUTINE_CLICK_TARGETS,
     };
+
 }
 
 function cursorPx(translate: string): Point | null {
+
     const nums = [...translate.matchAll(/calc\(([-\d.]+)px/g)].map((match) => Number(match[1]));
 
     if (nums.length !== 2 || nums.some((n) => Number.isNaN(n))) return null;
@@ -186,6 +215,7 @@ function cursorPx(translate: string): Point | null {
     if (x === undefined || y === undefined) return null;
 
     return [x, y];
+
 }
 
 test('the cursor glides back to start at the end of a loop', (assert) => {
@@ -200,7 +230,9 @@ test('the cursor glides back to start at the end of a loop', (assert) => {
     Object.defineProperty(root, 'clientHeight', {configurable: true, value: 600});
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 800, 600);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(100, 50, 80, 20);
+
     });
 
     observers.length = 0;
@@ -221,9 +253,11 @@ test('the cursor glides back to start at the end of a loop', (assert) => {
     });
 
     const tick = (ms: number): void => {
+
         let left = ms;
 
         do {
+
             const step = Math.min(left, FRAME_MS);
 
             now += step;
@@ -233,7 +267,9 @@ test('the cursor glides back to start at the end of a loop', (assert) => {
 
             queued = [];
             for (const cb of due) cb(now);
+
         } while (left > 0);
+
     };
 
     observers[0].fire();
@@ -254,6 +290,7 @@ test('the cursor glides back to start at the end of a loop', (assert) => {
     let previous = home ?? button;
 
     for (let i = 0; i < 80; i += 1) {
+
         tick(25);
 
         const point = at();
@@ -266,9 +303,12 @@ test('the cursor glides back to start at the end of a loop', (assert) => {
         if (Math.hypot(point[0] - button[0], point[1] - button[1]) < 2) sawButton = true;
         if (sawButton && Math.hypot(point[0] - button[0], point[1] - button[1]) > 40) leftButton = true;
         if (leftButton && Math.hypot(point[0] - 400, point[1] - 300) < 2) {
+
             backHome = true;
             break;
+
         }
+
     }
 
     assert.equal(sawButton, true);
@@ -302,14 +342,18 @@ test('a target an earlier click reveals is measured when its step starts', (asse
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 800, 600);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => {
+
             if (el.matches('[data-nav-item="alerts"]')) return new DOMRect(0, 0, 80, 20);
             if (el.matches('[data-row="p0"]')) {
+
                 const scene = el.closest('[data-panel]');
 
                 return scene?.classList.contains('is-active')
                     ? new DOMRect(400, 0, 80, 20)
                     : new DOMRect(0, 0, 0, 0);
+
             }
 
             const scene = el.closest('[data-panel]');
@@ -317,7 +361,9 @@ test('a target an earlier click reveals is measured when its step starts', (asse
             return scene && !scene.classList.contains('is-active')
                 ? new DOMRect(0, 0, 0, 0)
                 : new DOMRect(100, 50, 80, 20);
+
         };
+
     });
 
     observers.length = 0;
@@ -336,7 +382,9 @@ test('a target an earlier click reveals is measured when its step starts', (asse
     let rowClickedAt = -1;
 
     root.querySelector('[data-row="p0"]')?.addEventListener('click', () => {
+
         rowClickedAt = now;
+
     });
 
     busk(root, {
@@ -346,9 +394,11 @@ test('a target an earlier click reveals is measured when its step starts', (asse
     });
 
     const tick = (ms: number): void => {
+
         let left = ms;
 
         do {
+
             const step = Math.min(left, FRAME_MS);
 
             now += step;
@@ -358,7 +408,9 @@ test('a target an earlier click reveals is measured when its step starts', (asse
 
             queued = [];
             for (const cb of due) cb(now);
+
         } while (left > 0);
+
     };
 
     // Start is the root's top-left (happy-dom reports no client size). The row
@@ -386,7 +438,9 @@ test('a click whose target is not shown is skipped whole: no glide, no click, no
     }));
 
     root.querySelector('[data-row="p0"]')?.addEventListener('click', () => {
+
         rowClicks += 1;
+
     });
 
     const warn = console.warn;
@@ -394,6 +448,7 @@ test('a click whose target is not shown is skipped whole: no glide, no click, no
     console.warn = (): void => {};
 
     try {
+
         startShow();
         tick(299);
         assert.equal(root.querySelector('[data-panel="list"]')?.classList.contains('is-active'), false);
@@ -401,8 +456,11 @@ test('a click whose target is not shown is skipped whole: no glide, no click, no
         tick(1);
         assert.equal(root.querySelector('[data-panel="list"]')?.classList.contains('is-active'), true);
         assert.equal(rowClicks, 0);
+
     } finally {
+
         console.warn = warn;
+
     }
 
 });
@@ -433,13 +491,17 @@ test('a step whose target is hidden by press time does not click', (assert) => {
         motion: {...TEST_MOTION, dwellMs: 200},
         steps: [{click: '[data-row="p0"]', optional: true}, {wait: 1000}],
         onStep: (event): void => {
+
             events.push(`${event.type} ${event.index}`);
+
         },
     }));
 
     showPanel('list');
     root.querySelector('[data-row="p0"]')?.addEventListener('click', () => {
+
         clicks += 1;
+
     });
 
     startShow();
@@ -464,9 +526,13 @@ test('a press whose target goes away before the click is cancelled', (assert) =>
     const row = root.querySelector('[data-row="p0"]');
 
     for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
+
         row?.addEventListener(type, () => {
+
             events.push(type);
+
         });
+
     }
 
     startShow();
@@ -505,10 +571,13 @@ test('a skipped step warns once with its index and selector unless it is optiona
     const warn = console.warn;
 
     console.warn = (message: string): void => {
+
         warnings.push(message);
+
     };
 
     try {
+
         const {startShow, tick} = stage(() => ({
             motion: TEST_MOTION,
             steps: [
@@ -520,8 +589,11 @@ test('a skipped step warns once with its index and selector unless it is optiona
 
         startShow();
         for (let i = 0; i < 10; i += 1) tick(100);
+
     } finally {
+
         console.warn = warn;
+
     }
 
     assert.equal(warnings.length, 1);
@@ -537,7 +609,9 @@ test('a loop where every timed step is skipped holds a second before the next lo
         motion: TEST_MOTION,
         steps: [
             {run: (): void => {
+
                 runs += 1;
+
             }},
             {click: '[data-row="p0"]', optional: true},
         ],
@@ -562,7 +636,9 @@ test('a long stall between frames resumes the loop instead of jumping ahead', (a
         motion: TEST_MOTION,
         steps: [
             {run: (): void => {
+
                 runs += 1;
+
             }},
             {wait: 500},
             {click: '[data-nav-item="alerts"]'},
@@ -589,10 +665,12 @@ test('onStep traces starts, skips, and clicks with the element involved', (asser
             {wait: 50},
         ],
         onStep: (event): void => {
+
             const el = event.element;
 
             events.push(`${event.type} ${event.index} ${el ? el.tagName.toLowerCase() : 'null'}`);
             throw new Error('a broken trace must not stop the show');
+
         },
     }));
 
@@ -685,9 +763,13 @@ test('the cursor follows a target until the press starts, then holds still', (as
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 800, 600);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => {
+
             if (el.matches('[data-row="p0"]')) {
+
                 return new DOMRect(100, rowTop, 80, 20);
+
             }
 
             const scene = el.closest('[data-panel]');
@@ -695,7 +777,9 @@ test('the cursor follows a target until the press starts, then holds still', (as
             return scene && !scene.classList.contains('is-active')
                 ? new DOMRect(0, 0, 0, 0)
                 : new DOMRect(100, 50, 80, 20);
+
         };
+
     });
 
     observers.length = 0;
@@ -721,9 +805,11 @@ test('the cursor follows a target until the press starts, then holds still', (as
     const cursor = root.querySelector<HTMLElement>('[data-cursor]');
     const at = (): Point | null => cursorPx(cursor?.style.translate ?? '');
     const tick = (ms: number): void => {
+
         let left = ms;
 
         do {
+
             const step = Math.min(left, FRAME_MS);
 
             now += step;
@@ -733,7 +819,9 @@ test('the cursor follows a target until the press starts, then holds still', (as
 
             queued = [];
             for (const cb of due) cb(now);
+
         } while (left > 0);
+
     };
 
     observers[0].fire();
@@ -819,19 +907,27 @@ test('click step targets are clickable without listing them in clickTargets', (a
 });
 
 test('scripted clicks do not bubble to window listeners that close overlays', (assert) => {
+
     const dialogFrame = document.createElement('div');
+
     dialogFrame.className = 'dialog-frame';
     document.body.appendChild(dialogFrame);
 
     let searchOpen = true;
     const onWindowClick = (event: MouseEvent): void => {
+
         if (event.target instanceof Node && !dialogFrame.contains(event.target)) {
+
             searchOpen = false;
+
         }
+
     };
+
     window.addEventListener('click', onWindowClick);
 
     const {startShow, tick, clickAsVisitor} = stage();
+
     startShow();
     tick(350);
     assert.equal(searchOpen, true, 'show click stays inside the mock');
@@ -840,6 +936,7 @@ test('scripted clicks do not bubble to window listeners that close overlays', (a
     assert.equal(searchOpen, false, 'visitor click still closes search');
 
     window.removeEventListener('click', onWindowClick);
+
 });
 
 test('each beat presses once, and the loop starts over from the top', (assert) => {
@@ -848,7 +945,9 @@ test('each beat presses once, and the loop starts over from the top', (assert) =
     const {root, startShow, tick} = stage();
 
     root.querySelector('[data-nav-item="alerts"]')?.addEventListener('click', () => {
+
         clicks += 1;
+
     });
 
     startShow();
@@ -881,7 +980,9 @@ test('loopPauseMs rests at start after the return glide before the next lap', (a
     }));
 
     root.querySelector('[data-nav-item="alerts"]')?.addEventListener('click', () => {
+
         clicks += 1;
+
     });
 
     const cursor = root.querySelector<HTMLElement>('[data-cursor]');
@@ -931,7 +1032,9 @@ test('a frame jump past loop end keeps leftover time in the next loop', (assert)
     const {root, startShow, tick} = stage();
 
     root.querySelector('[data-nav-item="alerts"]')?.addEventListener('click', () => {
+
         clicks += 1;
+
     });
 
     startShow();
@@ -975,8 +1078,10 @@ test('a final { run } step runs again when the playhead wraps', (assert) => {
             ...ROUTINE_STEPS,
             {
                 run: (): void => {
+
                     loops += 1;
                     showPanel('home');
+
                 },
             },
         ],
@@ -999,7 +1104,9 @@ test('a run step at t=0 waits until playback starts', (assert) => {
         motion: TEST_MOTION,
         steps: [
             {run: (): void => {
+
                 runs += 1;
+
             }},
             {click: '[data-nav-item="alerts"]'},
         ],
@@ -1022,11 +1129,15 @@ test('run steps fire once per loop', (assert) => {
         steps: [
             {wait: 50},
             {run: (): void => {
+
                 runs += 1;
+
             }},
             {wait: 150},
             {run: (): void => {
+
                 runs += 10;
+
             }},
             {click: '[data-nav-item="alerts"]'},
         ],
@@ -1063,7 +1174,9 @@ test('scroll re-checks visibility when the mock leaves the viewport', (assert) =
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, top, 400, 400);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(0, top, 400, 400);
+
     });
 
     observers.length = 0;
@@ -1120,12 +1233,16 @@ test('scroll coalesces viewport sync to one animation frame', (assert) => {
     let rectReads = 0;
 
     root.getBoundingClientRect = (): DOMRect => {
+
         rectReads += 1;
 
         return new DOMRect(0, 0, 400, 400);
+
     };
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
+
     });
 
     observers.length = 0;
@@ -1185,9 +1302,11 @@ test('scroll does not measure step targets', (assert) => {
     let markerReads = 0;
 
     marker.getBoundingClientRect = (): DOMRect => {
+
         markerReads += 1;
 
         return new DOMRect(10, 10, 40, 20);
+
     };
 
     observers.length = 0;
@@ -1224,7 +1343,9 @@ test('scroll does not measure step targets', (assert) => {
     window.dispatchEvent(new Event('resize'));
 
     for (let i = 0; i < 4; i += 1) {
+
         for (const cb of queued.splice(0)) cb(now);
+
     }
 
     assert.equal(markerReads, 0, 'a resize waits for the next step to measure');
@@ -1247,7 +1368,9 @@ test('canPlay holds a visible show until the host allows it', (assert) => {
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
+
     });
 
     observers.length = 0;
@@ -1267,7 +1390,9 @@ test('canPlay holds a visible show until the host allows it', (assert) => {
         steps: [
             {wait: 50},
             {run: (): void => {
+
                 loops += 1;
+
             }},
         ],
         visibility: 0.5,
@@ -1278,8 +1403,10 @@ test('canPlay holds a visible show until the host allows it', (assert) => {
     window.dispatchEvent(new Event('scroll'));
 
     for (let i = 0; i < 4; i += 1) {
+
         now += 100;
         for (const cb of queued.splice(0)) cb(now);
+
     }
 
     assert.equal(loops, 0);
@@ -1288,8 +1415,10 @@ test('canPlay holds a visible show until the host allows it', (assert) => {
     window.dispatchEvent(new Event('scroll'));
 
     for (let i = 0; i < 4; i += 1) {
+
         now += 100;
         for (const cb of queued.splice(0)) cb(now);
+
     }
 
     assert.equal(loops >= 1, true);
@@ -1300,8 +1429,10 @@ test('canPlay holds a visible show until the host allows it', (assert) => {
     const loopsWhenHeld = loops;
 
     for (let i = 0; i < 4; i += 1) {
+
         now += 100;
         for (const cb of queued.splice(0)) cb(now);
+
     }
 
     assert.equal(loops, loopsWhenHeld);
@@ -1325,7 +1456,9 @@ test('the cursor only shows while the show is playing', (assert) => {
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
+
     });
 
     observers.length = 0;
@@ -1364,37 +1497,49 @@ test('the cursor only shows while the show is playing', (assert) => {
 });
 
 test('delay keeps the show idle until it elapses', (assert) => {
-    const timers = new Map<number, {at: number; fn: () => void}>();
+
+    const timers = new Map<number, {at: number; fn:() => void}>();
     let timeoutNow = 0;
     let nextTimerId = 1;
     const origSetTimeout = globalThis.setTimeout;
     const origClearTimeout = globalThis.clearTimeout;
 
     globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+
         const id = nextTimerId;
 
         nextTimerId += 1;
         timers.set(id, {at: timeoutNow + (ms ?? 0), fn});
 
         return id as unknown as ReturnType<typeof setTimeout>;
+
     }) as typeof setTimeout;
 
     globalThis.clearTimeout = ((id: unknown) => {
+
         timers.delete(Number(id));
+
     }) as typeof clearTimeout;
 
     const flushTimeouts = (advanceMs: number): void => {
+
         timeoutNow += advanceMs;
 
         for (const [id, entry] of [...timers]) {
+
             if (entry.at <= timeoutNow) {
+
                 timers.delete(id);
                 entry.fn();
+
             }
+
         }
+
     };
 
     try {
+
         const {root, show, startShow, tick} = stage(() => ({
             motion: TEST_MOTION,
             delay: 400,
@@ -1425,44 +1570,60 @@ test('delay keeps the show idle until it elapses', (assert) => {
         assert.equal(cursor.classList.contains('is-visible'), true);
 
         show.destroy();
+
     } finally {
+
         globalThis.setTimeout = origSetTimeout;
         globalThis.clearTimeout = origClearTimeout;
+
     }
+
 });
 
 test('delay restarts when canPlay goes false mid-wait', (assert) => {
-    const timers = new Map<number, {at: number; fn: () => void}>();
+
+    const timers = new Map<number, {at: number; fn:() => void}>();
     let timeoutNow = 0;
     let nextTimerId = 1;
     const origSetTimeout = globalThis.setTimeout;
     const origClearTimeout = globalThis.clearTimeout;
 
     globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+
         const id = nextTimerId;
 
         nextTimerId += 1;
         timers.set(id, {at: timeoutNow + (ms ?? 0), fn});
 
         return id as unknown as ReturnType<typeof setTimeout>;
+
     }) as typeof setTimeout;
 
     globalThis.clearTimeout = ((id: unknown) => {
+
         timers.delete(Number(id));
+
     }) as typeof clearTimeout;
 
     const flushTimeouts = (advanceMs: number): void => {
+
         timeoutNow += advanceMs;
 
         for (const [id, entry] of [...timers]) {
+
             if (entry.at <= timeoutNow) {
+
                 timers.delete(id);
                 entry.fn();
+
             }
+
         }
+
     };
 
     try {
+
         document.body.innerHTML = `<div id="root">${MOCK}</div>`;
 
         const root = document.getElementById('root');
@@ -1471,7 +1632,9 @@ test('delay restarts when canPlay goes false mid-wait', (assert) => {
 
         root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 800, 600);
         root.querySelectorAll('*').forEach((el) => {
+
             el.getBoundingClientRect = (): DOMRect => new DOMRect(100, 50, 80, 20);
+
         });
 
         observers.length = 0;
@@ -1506,10 +1669,14 @@ test('delay restarts when canPlay goes false mid-wait', (assert) => {
         assert.equal(cursor.classList.contains('is-visible'), true);
 
         show.destroy();
+
     } finally {
+
         globalThis.setTimeout = origSetTimeout;
         globalThis.clearTimeout = origClearTimeout;
+
     }
+
 });
 
 test('resize pauses playback until the viewport settles', (assert) => {
@@ -1527,7 +1694,9 @@ test('resize pauses playback until the viewport settles', (assert) => {
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
+
     });
 
     observers.length = 0;
@@ -1546,7 +1715,9 @@ test('resize pauses playback until the viewport settles', (assert) => {
         steps: [
             {wait: 50},
             {run: (): void => {
+
                 loops += 1;
+
             }},
         ],
         visibility: 0.5,
@@ -1569,7 +1740,9 @@ test('resize pauses playback until the viewport settles', (assert) => {
     assert.equal(loops, 0);
 
     for (let i = 0; i < 4; i += 1) {
+
         for (const cb of queued.splice(0)) cb(now);
+
     }
 
     now += 100;
@@ -1591,6 +1764,7 @@ function reducedMotionStage(routine: Routine): {
     flush(): void;
     restore(): void;
 } {
+
     document.body.innerHTML = `
         <div id="root">
             <button class="first">a</button>
@@ -1621,11 +1795,13 @@ function reducedMotionStage(routine: Routine): {
     globalThis.requestAnimationFrame = (cb: FrameRequestCallback): number => queued.push(cb);
     globalThis.cancelAnimationFrame = (): void => {};
     window.matchMedia = (query: string): MediaQueryList => {
+
         const list = realMatchMedia.call(window, query);
 
         Object.defineProperty(list, 'matches', {value: query.includes('reduce')});
 
         return list;
+
     };
 
     const show = busk(root, routine);
@@ -1636,20 +1812,29 @@ function reducedMotionStage(routine: Routine): {
         second,
         show,
         layOut: (): void => {
+
             laidOut = true;
             window.dispatchEvent(new Event('scroll'));
             for (const cb of queued.splice(0)) cb(0);
+
         },
         flush: (): void => {
+
             for (let round = 0; round < 10 && queued.length > 0; round++) {
+
                 for (const cb of queued.splice(0)) cb(0);
+
             }
+
         },
         restore: (): void => {
+
             show.destroy();
             window.matchMedia = realMatchMedia;
+
         },
     };
+
 }
 
 test('reduced motion hovers the freezeAt step target once the mock has a size', (assert) => {
@@ -1661,6 +1846,7 @@ test('reduced motion hovers the freezeAt step target once the mock has a size', 
     });
 
     try {
+
         assert.equal(second.classList.contains('is-hover'), false);
 
         layOut();
@@ -1668,8 +1854,11 @@ test('reduced motion hovers the freezeAt step target once the mock has a size', 
         assert.equal(second.classList.contains('is-hover'), true);
         assert.equal(first.classList.contains('is-hover'), false);
         assert.equal(root.querySelector('[data-cursor]')?.classList.contains('is-visible'), false);
+
     } finally {
+
         restore();
+
     }
 
 });
@@ -1683,6 +1872,7 @@ test('reduced motion keeps the freezeAt hover through a resize and a tab switch'
     });
 
     try {
+
         layOut();
         window.dispatchEvent(new Event('resize'));
         flush();
@@ -1695,8 +1885,11 @@ test('reduced motion keeps the freezeAt hover through a resize and a tab switch'
         document.dispatchEvent(new Event('visibilitychange'));
 
         assert.equal(second.classList.contains('is-hover'), true);
+
     } finally {
+
         restore();
+
     }
 
 });
@@ -1710,12 +1903,16 @@ test('reduced motion hovers nothing when the freezeAt step has no shown target',
     });
 
     try {
+
         layOut();
 
         assert.equal(first.classList.contains('is-hover'), false);
         assert.equal(second.classList.contains('is-hover'), false);
+
     } finally {
+
         restore();
+
     }
 
 });
@@ -1736,12 +1933,16 @@ test('resize coalesces the viewport check until the quiet period', (assert) => {
     let rectReads = 0;
 
     root.getBoundingClientRect = (): DOMRect => {
+
         rectReads += 1;
 
         return new DOMRect(0, 0, 400, 400);
+
     };
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
+
     });
 
     observers.length = 0;
@@ -1770,7 +1971,9 @@ test('resize coalesces the viewport check until the quiet period', (assert) => {
     assert.equal(rectReads, 0);
 
     for (let i = 0; i < 4; i += 1) {
+
         for (const cb of queued.splice(0)) cb(now);
+
     }
 
     assert.equal(rectReads, 1);
@@ -1793,7 +1996,9 @@ test('resize does not resume playback while the tab is hidden', (assert) => {
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
     root.querySelectorAll('*').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 400);
+
     });
 
     observers.length = 0;
@@ -1811,7 +2016,9 @@ test('resize does not resume playback while the tab is hidden', (assert) => {
         steps: [
             {wait: 1000},
             {run: (): void => {
+
                 runs += 1;
+
             }},
         ],
         visibility: 0.5,
@@ -1828,8 +2035,10 @@ test('resize does not resume playback while the tab is hidden', (assert) => {
     window.dispatchEvent(new Event('resize'));
 
     for (let i = 0; i < 4; i += 1) {
+
         now += 1000;
         for (const cb of queued.splice(0)) cb(now);
+
     }
 
     assert.equal(runs, 0);
@@ -1858,15 +2067,21 @@ test('clicks the shown match when the same selector exists in a hidden stack lay
 
     root.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 400, 300);
     root.querySelectorAll<HTMLElement>('[data-pick]').forEach((el) => {
+
         el.getBoundingClientRect = (): DOMRect => new DOMRect(120, 40, 40, 20);
+
     });
 
     let picked = '';
 
     root.querySelectorAll<HTMLElement>('[data-pick]').forEach((el) => {
+
         el.addEventListener('click', () => {
+
             picked = el.dataset.id ?? '';
+
         });
+
     });
 
     root.querySelector<HTMLElement>('[data-layer="a"]')!.style.visibility = 'hidden';
@@ -1888,11 +2103,15 @@ test('clicks the shown match when the same selector exists in a hidden stack lay
     });
 
     observers[0].fire();
-    tickLoop: {
+    {
+
         for (let i = 0; i < 40; i += 1) {
+
             now += 50;
             for (const cb of queued.splice(0)) cb(now);
+
         }
+
     }
 
     assert.equal(picked, 'b');
@@ -1902,15 +2121,21 @@ test('clicks the shown match when the same selector exists in a hidden stack lay
 
 /** Hit-test by box, deepest match first, the way a browser would for this flat mock. */
 function hitTestByBox(root: HTMLElement): void {
+
     document.elementFromPoint = (x: number, y: number): Element | null => {
+
         const hits = [...root.querySelectorAll<HTMLElement>('button')].filter((el) => {
+
             const rect = el.getBoundingClientRect();
 
             return rect.width > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+
         });
 
         return hits[0] ?? root;
+
     };
+
 }
 
 test('elements the cursor passes over light up while it is over them', (assert) => {
@@ -1960,9 +2185,11 @@ test('elements the cursor passes over light up while it is over them', (assert) 
     const pickLit: boolean[] = [];
 
     for (let i = 0; i < 20; i += 1) {
+
         now += 50;
         for (const cb of queued.splice(0)) cb(now);
         pickLit.push(pick.classList.contains('is-hover'));
+
     }
 
     // Straight line at 340px a second: over A from about 350ms to 470ms, then on to B.
@@ -1989,17 +2216,23 @@ test('a click step sends pointerdown at the press and pointerup just before the 
     const alerts = root.querySelector('[data-nav-item="alerts"]');
 
     for (const type of ['pointerdown', 'pointerup', 'click']) {
+
         alerts?.addEventListener(type, (event) => {
+
             const e = event as PointerEvent;
 
             events.push(type === 'click' ? `click ${now}` : `${type} ${e.pointerType} ${now}`);
+
         });
+
     }
 
     startShow();
     for (let i = 0; i < 8; i += 1) {
+
         now += 50;
         tick(50);
+
     }
 
     assert.equal(events, ['pointerdown busker 100', 'pointerup busker 300', 'click 300']);

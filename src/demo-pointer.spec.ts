@@ -9,6 +9,7 @@ GlobalRegistrator.register({url: 'https://busker.test', width: 1024, height: 768
  * `[data-at]` element owns the 100px-wide column its value names.
  */
 function stage(): {root: HTMLElement; get(selector: string): HTMLElement; log: string[]} {
+
     document.body.innerHTML = `
         <div id="root">
             <nav data-at="0">
@@ -25,48 +26,62 @@ function stage(): {root: HTMLElement; get(selector: string): HTMLElement; log: s
     if (!root) throw new Error('no root');
 
     document.elementFromPoint = (x: number, y: number): Element | null => {
+
         if (y < 0 || y > 100) return document.body;
         if (x >= 300) return document.getElementById('outside');
 
         const buttons = [...root.querySelectorAll<HTMLElement>('button[data-at]')];
 
         return buttons.find((el) => Number(el.dataset.at) === Math.floor(x / 100)) ?? root;
+
     };
 
     const log: string[] = [];
 
     for (const type of ['pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel']) {
+
         root.querySelectorAll('*').forEach((el) => {
+
             el.addEventListener(type, (event) => {
+
                 if (event.target !== el) return;
 
                 const e = event as PointerEvent;
 
                 log.push(`${type} ${el.id || el.tagName.toLowerCase()} ${e.pointerType} ${e.clientX},${e.clientY}`);
+
             });
+
         });
+
     }
 
     const get = (selector: string): HTMLElement => {
+
         const el = document.querySelector<HTMLElement>(selector);
 
         if (!el) throw new Error(`no ${selector}`);
 
         return el;
+
     };
 
     return {root, get, log};
+
 }
 
 function visitorPointer(root: HTMLElement, type: 'pointermove' | 'pointerleave'): void {
+
     const event = new PointerEvent(type, {pointerType: 'mouse', bubbles: type === 'pointermove'});
 
     Object.defineProperty(event, 'isTrusted', {value: true});
     root.dispatchEvent(event);
+
 }
 
 /** Hand-driven `performance.now()` and timers; call `restore()` when done. */
 function fakeClock(): {advance(ms: number): void; restore(): void} {
+
     const realNow = performance.now;
     const realSetTimeout = window.setTimeout;
     const realClearTimeout = window.clearTimeout;
@@ -76,36 +91,49 @@ function fakeClock(): {advance(ms: number): void; restore(): void} {
 
     performance.now = (): number => now;
     window.setTimeout = (run: TimerHandler, ms = 0): number => {
+
         const id = nextId;
 
         nextId += 1;
         timers.set(id, {at: now + ms, run});
 
         return id;
+
     };
     window.clearTimeout = (id?: number): void => {
+
         if (id !== undefined) timers.delete(id);
+
     };
 
     return {
         advance(ms): void {
+
             now += ms;
             for (const [id, timer] of [...timers]) {
+
                 if (timer.at > now) continue;
                 timers.delete(id);
                 if (typeof timer.run === 'function') timer.run();
+
             }
+
         },
         restore(): void {
+
             performance.now = realNow;
             window.setTimeout = realSetTimeout;
             window.clearTimeout = realClearTimeout;
+
         },
     };
+
 }
 
 function hovered(root: HTMLElement): string[] {
+
     return [...root.querySelectorAll('.is-hover')].map((el) => el.id || el.tagName.toLowerCase());
+
 }
 
 test('the element under the cursor and its ancestors look hovered, up to the root', (assert) => {
@@ -197,23 +225,33 @@ test('page-level listeners never see the demo pointer', (assert) => {
     const pointer = demoPointer(root);
     const seen: string[] = [];
     const onPage = (event: Event): void => {
+
         seen.push(event.type);
+
     };
 
     for (const type of ['pointerover', 'pointerout', 'pointermove', 'pointerdown', 'pointerup']) {
+
         document.addEventListener(type, onPage);
+
     }
 
     try {
+
         pointer.moveTo(50, 10);
         pointer.down(get('#a'), 50, 10);
         pointer.up(get('#a'), 50, 10);
         pointer.moveTo(150, 10);
+
     } finally {
+
         for (const type of ['pointerover', 'pointerout', 'pointermove', 'pointerdown', 'pointerup']) {
+
             document.removeEventListener(type, onPage);
+
         }
         pointer.destroy();
+
     }
 
     assert.equal(seen, []);
@@ -242,6 +280,7 @@ test('a real pointer moving in the mock silences demo hover events but keeps is-
     const pointer = demoPointer(root);
 
     try {
+
         pointer.moveTo(50, 10);
         log.length = 0;
 
@@ -255,9 +294,12 @@ test('a real pointer moving in the mock silences demo hover events but keeps is-
         pointer.moveTo(150, 10);
         assert.equal(log, []);
         assert.equal(hovered(root), ['nav', 'b']);
+
     } finally {
+
         pointer.destroy();
         clock.restore();
+
     }
 
 });
@@ -269,6 +311,7 @@ test('a real pointer resting in the mock hands hover events back to the demo cur
     const pointer = demoPointer(root);
 
     try {
+
         pointer.moveTo(50, 10);
         visitorPointer(root, 'pointermove');
         pointer.moveTo(150, 10);
@@ -287,9 +330,12 @@ test('a real pointer resting in the mock hands hover events back to the demo cur
         visitorPointer(root, 'pointermove');
         assert.equal(hovered(root), ['nav', 'b']);
         assert.equal(log, ['pointerout b busker 150,10', 'pointerleave b busker 150,10', 'pointerleave nav busker 150,10'], 'moving again silences it');
+
     } finally {
+
         pointer.destroy();
         clock.restore();
+
     }
 
 });
@@ -301,6 +347,7 @@ test('a real pointer leaving the mock hands hover events back right away', (asse
     const pointer = demoPointer(root);
 
     try {
+
         pointer.moveTo(50, 10);
         visitorPointer(root, 'pointermove');
         pointer.moveTo(150, 10);
@@ -309,9 +356,12 @@ test('a real pointer leaving the mock hands hover events back right away', (asse
 
         assert.equal(hovered(root), ['nav', 'b']);
         assert.equal(log[0], 'pointerover b busker 150,10');
+
     } finally {
+
         pointer.destroy();
         clock.restore();
+
     }
 
 });
@@ -323,6 +373,7 @@ test('a hover() held still sends its events once a real pointer rests, without a
     const pointer = demoPointer(root);
 
     try {
+
         pointer.hover(get('#c'), 250, 10);
         visitorPointer(root, 'pointermove');
         assert.equal(hovered(root), ['section', 'c']);
@@ -331,9 +382,12 @@ test('a hover() held still sends its events once a real pointer rests, without a
         clock.advance(VISITOR_IDLE_MS);
         assert.equal(hovered(root), ['section', 'c']);
         assert.equal(log[0], 'pointerover c busker 250,10');
+
     } finally {
+
         pointer.destroy();
         clock.restore();
+
     }
 
 });
@@ -366,6 +420,7 @@ test('hover() while a real pointer is moving in the mock shows at once and sends
     const pointer = demoPointer(root);
 
     try {
+
         visitorPointer(root, 'pointermove');
         pointer.hover(get('#c'), 250, 10);
         assert.equal(hovered(root), ['section', 'c']);
@@ -374,9 +429,12 @@ test('hover() while a real pointer is moving in the mock shows at once and sends
         visitorPointer(root, 'pointerleave');
         assert.equal(hovered(root), ['section', 'c']);
         assert.equal(log[0], 'pointerover c busker 250,10');
+
     } finally {
+
         pointer.destroy();
         clock.restore();
+
     }
 
 });
