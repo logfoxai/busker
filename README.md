@@ -42,7 +42,7 @@ Zero dependencies, about 4kB, no build step, no framework.
 npm i @logfox/busker
 ```
 
-[Getting started](src/content/docs/getting-started.md) is a working demo in four steps.
+[Getting started](site/src/content/docs/getting-started.md) is a working demo in four steps.
 
 ## Contents
 
@@ -50,22 +50,22 @@ Same guides as [busker.logfox.ai](https://busker.logfox.ai). Links are repo-rela
 
 ### Introduction
 
-- [Getting started](src/content/docs/getting-started.md)
-- [Markup](src/content/docs/markup.md) &mdash; `data-cursor`, optional press hints, and the classes busker writes
+- [Getting started](site/src/content/docs/getting-started.md)
+- [Markup](site/src/content/docs/markup.md) &mdash; `data-cursor`, optional press hints, and the classes busker writes
 
 ### Routines
 
-- [Click-driven routines](src/content/docs/routines.md) &mdash; steps, skipping, timing, and click targets
-- [When a visitor takes over](src/content/docs/taking-over.md)
+- [Click-driven routines](site/src/content/docs/routines.md) &mdash; steps, skipping, timing, and click targets
+- [When a visitor takes over](site/src/content/docs/taking-over.md)
 
 ### Reference
 
-- [API reference](src/content/docs/api-reference.md)
-- [Styling](src/content/docs/styling.md)
+- [API reference](site/src/content/docs/api-reference.md)
+- [Styling](site/src/content/docs/styling.md)
 
 ### Project
 
-- [Development](src/content/docs/development.md)
+- [Development](site/src/content/docs/development.md)
 
 ## Releases
 

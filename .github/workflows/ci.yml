@@ -41,6 +41,9 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
+      - name: Site typecheck
+        run: npm run typecheck:site
+
       - name: Build
         run: npm run build
 

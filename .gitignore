@@ -6,5 +6,5 @@ node_modules
 dist
 coverage
 *.tgz
-docs-site
-.astro
+site/docs-site
+site/.astro

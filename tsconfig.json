@@ -1,7 +1,6 @@
 {
   "files": [],
   "references": [
-    {"path": "./tsconfig.lib.json"},
-    {"path": "./tsconfig.astro.json"}
+    {"path": "./tsconfig.lib.json"}
   ]
 }

@@ -18,7 +18,7 @@
   },
   "homepage": "https://busker.logfox.ai",
   "directories": {
-    "doc": "src/content/docs"
+    "doc": "site/src/content/docs"
   },
   "license": "MIT",
   "author": "Marc H. Weiner <mhweiner234@gmail.com>",
@@ -53,12 +53,13 @@
     "build": "tsc -p tsconfig.lib.json",
     "lint": "eslint . --fix",
     "lint:check": "eslint .",
-    "test": "NODE_OPTIONS='--import tsx' c8 kizu -f 'src/**/*.spec.ts' && c8 report -r text -r html",
+    "test": "NODE_OPTIONS='--import tsx' c8 kizu -f 'src/**/*.spec.ts' && NODE_OPTIONS='--import tsx' c8 --clean=false kizu -f 'site/src/**/*.spec.ts' && c8 report -r text -r html",
+    "typecheck:site": "npm run astro:sync && tsc --noEmit -p site/tsconfig.json",
     "deadcode:check": "knip",
-    "astro:sync": "astro sync",
+    "astro:sync": "astro sync --root site",
     "dev": "oss-docs dev",
-    "astro:build": "astro build",
-    "validate": "npm run lint && npm run build && npm run deadcode:check && npm test && npm run astro:build && node scripts/assert-splash-page.mjs"
+    "astro:build": "astro build --root site",
+    "validate": "npm run lint && npm run build && npm run deadcode:check && npm run typecheck:site && npm test && npm run astro:build && node site/scripts/assert-splash-page.mjs"
   },
   "devDependencies": {
     "@astrojs/starlight": "^0.42.0",
