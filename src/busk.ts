@@ -16,6 +16,7 @@ import type {Busker, Point, Routine, Step, StepEvent} from './types.ts';
 import {meetsViewportVisibility} from './viewport.ts';
 
 const DEFAULT_START: Point = [0.5, 0.5];
+const DEFAULT_LOOP_PAUSE_MS = 1000;
 /** How long a missed click keeps the clickable things lit up. */
 const HINT_MS = 1500;
 /** Already home. A return glide this short would only add a pause. */
@@ -118,7 +119,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     const visibility = routine.visibility ?? 1;
     const canPlay = routine.canPlay ?? ((): boolean => true);
     const delayMs = routine.delay ?? 0;
-    const loopPauseMs = routine.loopPauseMs ?? 0;
+    const loopPauseMs = routine.loopPauseMs ?? DEFAULT_LOOP_PAUSE_MS;
     const steps = routine.steps;
     const clickTargets = [
         ...new Set([

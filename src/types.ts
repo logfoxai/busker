@@ -91,7 +91,7 @@ export interface Routine {
     /**
      * Ms to rest at `start` after the return glide, before the next lap. Use this for a
      * between-loop beat — not a trailing `{ wait }` on the last step, which runs before
-     * the return glide.
+     * the return glide. Default 1000.
      */
     loopPauseMs?: number;
     /**
