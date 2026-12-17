@@ -4,7 +4,7 @@ If you build busks with Cursor, Claude Code, Copilot, or similar tools, give the
 
 ## Install the skill
 
-The skill lives at [`skills/busker/SKILL.md`](../../../skills/busker/SKILL.md) in this repo (and under `skills/` in the npm package).
+The skill lives at [`skills/busker/SKILL.md`](../../../../skills/busker/SKILL.md) in this repo (and under `skills/` in the npm package).
 
 **Cursor:** copy or symlink it to `.cursor/skills/busker/SKILL.md`. From npm:
 
@@ -32,8 +32,8 @@ Docs are markdown in the GitHub repo — do not scrape busker.logfox.ai (HTML do
 - README (index): https://raw.githubusercontent.com/logfoxai/busker/main/README.md
 - Skill: https://raw.githubusercontent.com/logfoxai/busker/main/skills/busker/SKILL.md
 - Guides (start with these): getting-started.md, markup.md, routines.md, styling.md
-- Raw base for guides: https://raw.githubusercontent.com/logfoxai/busker/main/src/content/docs/
-  Example: https://raw.githubusercontent.com/logfoxai/busker/main/src/content/docs/getting-started.md
+- Raw base for guides: https://raw.githubusercontent.com/logfoxai/busker/main/site/src/content/docs/
+  Example: https://raw.githubusercontent.com/logfoxai/busker/main/site/src/content/docs/getting-started.md
 
 To browse the tree, use the GitHub repo and fetch file contents with raw URLs (https://raw.githubusercontent.com/logfoxai/busker/main/<path>).
 

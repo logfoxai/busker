@@ -14,7 +14,7 @@ const DEFAULT_TASK =
 export function buildBuskerAgentPrompt(
     task: string = DEFAULT_TASK,
 ): string {
-    const docsBase = githubRawPath('src/content/docs/');
+    const docsBase = githubRawPath('site/src/content/docs/');
     return [
         `We're using busker (${BUSKER_GITHUB}) for a scripted cursor demo on our landing page.`,
         '',
@@ -27,7 +27,7 @@ export function buildBuskerAgentPrompt(
         `- Skill: ${githubRawPath('skills/busker/SKILL.md')}`,
         '- Guides (start with these): getting-started.md, markup.md, routines.md, styling.md',
         `- Raw base for guides: ${docsBase}`,
-        `  Example: ${githubRawPath('src/content/docs/getting-started.md')}`,
+        `  Example: ${githubRawPath('site/src/content/docs/getting-started.md')}`,
         '',
         'To browse the tree, use the GitHub repo and fetch file contents with raw URLs',
         `(https://raw.githubusercontent.com/logfoxai/busker/main/<path>).`,

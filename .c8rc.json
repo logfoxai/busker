@@ -1,13 +1,13 @@
 {
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "site/src/**/*.ts"],
   "exclude": [
     "**/*.spec.ts",
     "**/*.spec.js",
-    "src/components/**",
-    "src/pages/**",
-    "src/content/**",
-    "src/content.config.ts",
-    "src/env.d.ts"
+    "site/src/components/**",
+    "site/src/pages/**",
+    "site/src/content/**",
+    "site/src/content.config.ts",
+    "site/src/env.d.ts"
   ],
   "reporter": [],
   "all": true,

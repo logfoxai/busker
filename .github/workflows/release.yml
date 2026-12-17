@@ -64,7 +64,7 @@ jobs:
           echo "DISTRIBUTION_ID=$(aws ssm get-parameter --name "$PROD_SSM_DISTRIBUTION_PARAM" --query Parameter.Value --output text)" >> "$GITHUB_ENV"
 
       - name: Deploy docs site
-        run: ./deploy-docs.sh
+        run: npx oss-docs deploy
         env:
           S3_BUCKET: ${{ env.S3_BUCKET }}
           DISTRIBUTION_ID: ${{ env.DISTRIBUTION_ID }}

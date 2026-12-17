@@ -48,7 +48,7 @@ export default defineConfig(
             vite: {
                 // The demo imports the package by name, as readers will; this points it at the source.
                 resolve: {
-                    alias: {'@logfox/busker': fileURLToPath(new URL('./src/index.ts', import.meta.url))},
+                    alias: {'@logfox/busker': fileURLToPath(new URL('../src/index.ts', import.meta.url))},
                 },
             },
         },

@@ -1,11 +1,19 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "astro": {
+    "config": ["site/astro.config.mjs"],
+    "entry": [
+      "site/src/content.config.ts",
+      "site/src/pages/**/*.{astro,mdx,js,ts}"
+    ]
+  },
   "ignoreBinaries": ["report"],
   "ignoreDependencies": ["happy-dom"],
   "entry": [
-    "src/components/splashAgentPrompt.ts",
+    "site/src/components/splashAgentPrompt.ts",
     "src/**/*.spec.ts",
-    "scripts/*.{mjs,cjs,js}"
+    "site/src/**/*.spec.ts",
+    "site/scripts/*.{mjs,cjs,js}"
   ],
-  "project": ["src/**/*.{ts,js}", "scripts/**/*.{mjs,cjs,js}"]
+  "project": ["src/**/*.{ts,js}", "site/src/**/*.{ts,js}", "site/scripts/**/*.{mjs,cjs,js}"]
 }

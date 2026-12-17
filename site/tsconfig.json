@@ -3,19 +3,13 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
-    "paths": {"@logfox/busker": ["./src/index.ts"]}
+    "paths": {"@logfox/busker": ["../src/index.ts"]}
   },
   "include": [
-    "src/env.d.ts",
     ".astro/types.d.ts",
-    "src/content.config.ts",
-    "src/components/**/*.astro",
-    "src/pages/**/*.astro",
-    "src/**/*.ts"
+    "src/**/*"
   ],
   "exclude": [
-    "dist",
-    "node_modules",
     "docs-site",
     "src/**/*.spec.ts"
   ]
