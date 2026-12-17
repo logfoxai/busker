@@ -6,6 +6,7 @@ import {
 } from './splashAgentPrompt.js';
 
 test('buildBuskerAgentPrompt points at GitHub raw markdown, not the docs site', (assert) => {
+
     const prompt = buildBuskerAgentPrompt('wire a crema-style demo');
 
     assert.equal(prompt.includes('wire a crema-style demo'), true);
@@ -15,4 +16,5 @@ test('buildBuskerAgentPrompt points at GitHub raw markdown, not the docs site', 
     assert.equal(prompt.includes(githubRawPath('site/src/content/docs/getting-started.md')), true);
     assert.equal(prompt.includes('do not scrape busker.logfox.ai'), true);
     assert.equal(prompt.includes('busker.logfox.ai/getting-started'), false);
+
 });

@@ -1,6 +1,7 @@
-import tseslint from 'typescript-eslint';
+import logfox from '@logfox/eslint-config';
 
-export default tseslint.config(
+export default [
+    ...logfox,
     {
         ignores: [
             'dist/**',
@@ -16,14 +17,4 @@ export default tseslint.config(
             'site/assets/**',
         ],
     },
-    ...tseslint.configs.recommended,
-    {
-        files: ['**/*.ts'],
-        rules: {
-            '@typescript-eslint/explicit-function-return-type': 'error',
-            '@typescript-eslint/no-explicit-any': 'off',
-            '@typescript-eslint/no-unused-vars': ['error', {argsIgnorePattern: '^_'}],
-            'max-lines-per-function': 'off',
-        },
-    },
-);
+];

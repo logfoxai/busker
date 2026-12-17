@@ -23,7 +23,10 @@ const HINT_MS = 1500;
 const LOOP_RETURN_MIN_PX = 1;
 /** A loop that skipped every timed step waits this long, so `run` steps don't fire every frame. */
 const EMPTY_LOOP_HOLD_MS = 1000;
-/** A frame that comes late (throttled tab, long task) plays at most this much, so the show resumes instead of skipping ahead. */
+/**
+ * A frame that comes late (throttled tab, long task) plays at most this much,
+ * so the show resumes instead of skipping ahead.
+ */
 const MAX_FRAME_MS = 100;
 
 /** Steps that have already warned about being skipped, per root, for the life of the page. */
@@ -56,38 +59,51 @@ interface Beat {
 }
 
 function glideEnd(beat: Beat): number {
+
     return beat.holdMs + beat.glideMs;
+
 }
 
 function pressStart(beat: Beat): number {
+
     return glideEnd(beat) + beat.dwellMs;
+
 }
 
 function pressEnd(beat: Beat): number {
+
     return pressStart(beat) + beat.pressMs;
+
 }
 
 function beatEnd(beat: Beat): number {
+
     return beat.cutAt ?? pressEnd(beat) + beat.waitMs;
+
 }
 
 /** The next moment in the beat where something happens, so a long frame does not jump over it. */
 function nextStop(beat: Beat): number {
+
     const end = beatEnd(beat);
     const stops = [glideEnd(beat), pressStart(beat), pressEnd(beat)].filter((at) => at > beat.t && at < end);
 
     return stops.length ? Math.min(...stops) : end;
+
 }
 
 function stepTarget(step: Step | undefined): string | Point | null {
+
     if (!step) return null;
     if ('click' in step) return step.click;
     if ('move' in step) return step.move;
 
     return null;
+
 }
 
 function mountDemoCursor(root: HTMLElement): {el: HTMLElement; owned: boolean} {
+
     const existing = root.querySelector<HTMLElement>('[data-cursor]');
 
     if (existing) return {el: existing, owned: false};
@@ -99,6 +115,7 @@ function mountDemoCursor(root: HTMLElement): {el: HTMLElement; owned: boolean} {
     root.appendChild(el);
 
     return {el, owned: true};
+
 }
 
 /**
@@ -107,7 +124,9 @@ function mountDemoCursor(root: HTMLElement): {el: HTMLElement; owned: boolean} {
  * UI state (scenes, modals, etc.) is yours — use real click handlers and `{ run }`
  * steps. Busker creates `[data-cursor]` when your markup omits it.
  */
+// eslint-disable-next-line max-lines-per-function
 export function busk(root: HTMLElement, routine: Routine): Busker {
+
     // Bundlers replace NODE_ENV at build time, so production bundles drop the validator and runtyp.
     if (process.env.NODE_ENV !== 'production') assertRoutine(routine);
 
@@ -130,47 +149,61 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
 
     /** Skip stacked duplicates (e.g. two view layers) that are hidden but still in layout. */
     function isShown(el: Element): boolean {
+
         if (!root.contains(el)) return false;
 
         for (let node: Element | null = el; node && node !== root; node = node.parentElement) {
+
             const style = getComputedStyle(node);
 
             if (style.display === 'none' || style.visibility === 'hidden') return false;
+
         }
 
         const rect = el.getBoundingClientRect();
 
         return rect.width > 0 && rect.height > 0;
+
     }
 
     function queryShown(selector: string): HTMLElement | null {
+
         for (const el of root.querySelectorAll<HTMLElement>(selector)) {
+
             if (isShown(el)) return el;
+
         }
 
         return null;
+
     }
 
     function pointPx(point: Point): Point {
+
         return [point[0] * root.clientWidth, point[1] * root.clientHeight];
+
     }
 
     /** Centre of `el` in px from the root's top-left, or null while it has no box. */
     function centerOf(el: HTMLElement): Point | null {
+
         const rect = el.getBoundingClientRect();
 
         if (rect.width === 0 && rect.height === 0) return null;
 
         const rootRect = root.getBoundingClientRect();
 
-        return [rect.left - rootRect.left + rect.width / 2, rect.top - rootRect.top + rect.height / 2];
+        return [rect.left - rootRect.left + (rect.width / 2), rect.top - rootRect.top + (rect.height / 2)];
+
     }
 
     /** Viewport coords for a root-relative point, as a real pointer event would carry them. */
     function toClient(at: Point): [number, number] {
+
         const rootRect = root.getBoundingClientRect();
 
         return [rootRect.left + at[0], rootRect.top + at[1]];
+
     }
 
     const pointer = demoPointer(root);
@@ -214,17 +247,22 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
     let shownCursorY = Number.NaN;
 
     function emit(type: StepEvent['type'], index: number, element: HTMLElement | null): void {
+
         const step = steps[index];
 
         if (!routine.onStep || !step) return;
         try {
+
             routine.onStep({type, step, index, element});
+
         } catch {
             // A broken trace must not take down the show mid-loop.
         }
+
     }
 
     function skip(index: number): void {
+
         const step = steps[index];
         const target = stepTarget(step);
 
@@ -237,9 +275,11 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         if (warned.has(index)) return;
         warned.add(index);
         console.warn(`busker: skipped step ${index} (${String(target)}): its target is not shown`);
+
     }
 
     function blankBeat(index: number, kind: Beat['kind']): Beat {
+
         return {
             index,
             kind,
@@ -258,10 +298,12 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
             clicked: false,
             cutAt: null,
         };
+
     }
 
     /** A beat that glides from wherever the cursor is now, timed by the distance right now. */
     function glideBeat(index: number, kind: Beat['kind'], el: HTMLElement | null, point: Point | null): Beat {
+
         const next = blankBeat(index, kind);
         const aim = (el ? centerOf(el) : null) ?? (point ? pointPx(point) : cursorAt);
         const distance = distancePx(cursorAt, aim);
@@ -272,19 +314,101 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         next.glideMs = kind === 'close' && distance <= LOOP_RETURN_MIN_PX ? 0 : glideDurationMs(distance, motion);
 
         return next;
+
     }
 
     /** The loop's last beat: let the last click's ring finish, then glide back to `start`. */
     function closingBeat(): Beat {
+
         const close = glideBeat(-1, 'close', null, start);
 
         close.holdMs = Math.max(0, ringUntil - clock);
         close.waitMs = loopPauseMs;
         if (loopMs === 0 && close.holdMs + close.glideMs + close.waitMs === 0) {
+
             close.waitMs = EMPTY_LOOP_HOLD_MS;
+
         }
 
         return close;
+
+    }
+
+    function runStep(index: number, step: Extract<Step, {run: unknown}>): void {
+
+        emit('start', index, null);
+        try {
+
+            step.run();
+
+        } catch {
+            // Routine `run` steps must not take down the show mid-loop.
+        }
+
+    }
+
+    function clickBeat(index: number, step: Extract<Step, {click: unknown}>): Beat | null {
+
+        const el = queryShown(step.click);
+
+        if (!el) {
+
+            skip(index);
+            return null;
+
+        }
+        emit('start', index, el);
+
+        const next = glideBeat(index, 'click', el, null);
+
+        next.dwellMs = motion.dwellMs;
+        next.pressMs = PRESS_MS;
+        next.waitMs = step.wait ?? 0;
+
+        return next;
+
+    }
+
+    function moveBeat(index: number, step: Extract<Step, {move: unknown}>): Beat | null {
+
+        const el = typeof step.move === 'string' ? queryShown(step.move) : null;
+
+        if (typeof step.move === 'string' && !el) {
+
+            skip(index);
+            return null;
+
+        }
+        emit('start', index, el);
+
+        const next = glideBeat(index, 'move', el, typeof step.move === 'string' ? null : step.move);
+
+        next.waitMs = step.wait ?? 0;
+
+        return next;
+
+    }
+
+    /** The beat for one step, or null when the step takes no time (run steps, skipped targets). */
+    function stepBeat(index: number, step: Step): Beat | null {
+
+        if ('run' in step) {
+
+            runStep(index, step);
+            return null;
+
+        }
+        if ('click' in step) return clickBeat(index, step);
+        if ('move' in step) return moveBeat(index, step);
+
+        emit('start', index, null);
+
+        const pause = blankBeat(index, 'wait');
+
+        pause.waitMs = step.wait;
+
+        return pause;
+
     }
 
     /**
@@ -293,148 +417,130 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
      * null once the loop has finished.
      */
     function startNextBeat(): Beat | null {
+
         while (nextIndex < steps.length) {
+
             const index = nextIndex;
             const step = steps[index];
 
             nextIndex += 1;
             if (!step) continue;
 
-            if ('run' in step) {
-                emit('start', index, null);
-                try {
-                    step.run();
-                } catch {
-                    // Routine `run` steps must not take down the show mid-loop.
-                }
-                continue;
-            }
+            const next = stepBeat(index, step);
 
-            if ('click' in step) {
-                const el = queryShown(step.click);
+            if (next) return next;
 
-                if (!el) {
-                    skip(index);
-                    continue;
-                }
-                emit('start', index, el);
-
-                const next = glideBeat(index, 'click', el, null);
-
-                next.dwellMs = motion.dwellMs;
-                next.pressMs = PRESS_MS;
-                next.waitMs = step.wait ?? 0;
-
-                return next;
-            }
-
-            if ('move' in step) {
-                const el = typeof step.move === 'string' ? queryShown(step.move) : null;
-
-                if (typeof step.move === 'string' && !el) {
-                    skip(index);
-                    continue;
-                }
-                emit('start', index, el);
-
-                const next = glideBeat(index, 'move', el, typeof step.move === 'string' ? null : step.move);
-
-                next.waitMs = step.wait ?? 0;
-
-                return next;
-            }
-
-            emit('start', index, null);
-
-            const pause = blankBeat(index, 'wait');
-
-            pause.waitMs = step.wait;
-
-            return pause;
         }
 
         if (closed) return null;
         closed = true;
 
         return closingBeat();
+
     }
 
     /** Follow the target until it freezes: at the press for clicks, on arrival for moves. */
     function track(current: Beat): void {
+
         if (current.frozen) return;
 
         const at = current.el ? centerOf(current.el) : current.point ? pointPx(current.point) : null;
 
         if (at) current.aim = at;
+
     }
 
     /** End a click step early because its target went away before the click could land. */
     function cut(current: Beat): void {
+
         current.cutAt = current.t;
         pointer.cancel();
         skip(current.index);
+
     }
 
     function clickAsShow(el: HTMLElement): void {
+
         clickingItself = true;
         try {
+
             el.click();
+
         } catch {
             // Mock handlers must not take down the show mid-loop.
         } finally {
+
             clickingItself = false;
             hintScriptedLeaveGraceUntil = performance.now() + HINT_SCRIPTED_LEAVE_GRACE_MS;
+
         }
+
     }
 
     /** Act on whatever the beat has reached at its current `t`. */
     function reach(current: Beat): void {
+
         track(current);
 
         const el = current.el;
 
         if (current.kind !== 'click' || !el) {
+
             if (current.t >= glideEnd(current)) current.frozen = true;
             return;
+
         }
 
         if (!current.pressed && current.t >= pressStart(current)) {
+
             if (!isShown(el)) {
+
                 cut(current);
                 return;
+
             }
             current.pressed = true;
             current.frozen = true;
             ringUntil = beatStartedAt + pressStart(current) + RING_MS;
             pointer.down(el, ...toClient(current.aim));
+
         }
 
         if (current.pressed && !current.clicked && current.t >= pressEnd(current)) {
+
             current.clicked = true;
             if (!isShown(el)) {
+
                 cut(current);
                 return;
+
             }
             pointer.up(el, ...toClient(current.aim));
             clickAsShow(el);
             emit('click', current.index, el);
+
         }
+
     }
 
     function cursorPosition(current: Beat | null): Point {
+
         if (!current) return cursorAt;
         if (current.t <= current.holdMs) return current.from;
         if (current.glideMs <= 0) return current.aim;
 
         return positionAt(current.from, current.aim, (current.t - current.holdMs) / current.glideMs, glideEase);
+
     }
 
     function finishLoop(): void {
+
         nextIndex = 0;
         closed = false;
         loopMs = 0;
         cursorAt = pointPx(start);
         setShownPressed(null);
+
     }
 
     /**
@@ -444,20 +550,26 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
      * replaying every lap it missed.
      */
     function advance(dt: number): void {
+
         let budget = dt;
         let wrapped = false;
 
         for (;;) {
+
             if (!beat) {
+
                 beat = startNextBeat();
                 beatStartedAt = clock;
 
                 if (!beat) {
+
                     if (wrapped) return;
                     wrapped = true;
                     finishLoop();
                     continue;
+
                 }
+
             }
 
             const used = Math.min(budget, nextStop(beat) - beat.t);
@@ -469,31 +581,40 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
             reach(beat);
 
             if (beat.t < beatEnd(beat)) {
+
                 if (budget <= 0) return;
                 continue;
+
             }
 
             cursorAt = cursorPosition(beat);
             beat = null;
+
         }
+
     }
 
     function setShownPressed(pressedEl: Element | null): void {
+
         if (pressedEl === shownPressed) return;
         shownPressed?.classList.remove('is-pressed');
         shownPressed = pressedEl;
         pressedEl?.classList.add('is-pressed');
+
     }
 
     function draw(): void {
+
         const [x, y] = cursorPosition(beat);
         const rx = Math.round(x * 10) / 10;
         const ry = Math.round(y * 10) / 10;
 
         if (rx !== shownCursorX || ry !== shownCursorY) {
+
             shownCursorX = rx;
             shownCursorY = ry;
             cursor.style.translate = `calc(${rx}px - 50%) calc(${ry}px - 50%)`;
+
         }
 
         const pressing = !aside && Boolean(beat?.pressed && !beat.clicked);
@@ -501,38 +622,50 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         setShownPressed(pressing && beat?.el ? pressableElement(beat.el) : null);
 
         if (pressing !== shownPressing) {
+
             shownPressing = pressing;
             cursor.classList.toggle('is-pressing', pressing);
+
         }
 
         const ringing = clock < ringUntil;
 
         if (ringing !== shownRinging) {
+
             shownRinging = ringing;
             cursor.classList.toggle('is-ringing', ringing);
+
         }
+
     }
 
     function frame(now: number): void {
+
         if (!playing) return;
 
         try {
+
             advance(Math.min(now - last, MAX_FRAME_MS));
             last = now;
             draw();
             pointer.moveTo(...toClient(cursorPosition(beat)));
+
         } catch {
+
             pause();
             return;
+
         }
 
         rafId = requestAnimationFrame(frame);
+
     }
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /** Under reduced motion, light up the `freezeAt` step's target once it is on the page. */
     function holdStill(): void {
+
         if (stillHovered || aside || destroyed) return;
 
         const target = stepTarget(steps[routine.freezeAt ?? 0]);
@@ -543,6 +676,7 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         if (!el || !center) return;
         stillHovered = true;
         pointer.hover(el, ...toClient(center));
+
     }
 
     const exploreHintOption = routine.exploreHint;
@@ -550,33 +684,40 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         exploreHintOption === false
             ? null
             : exploreHint(
-                  root,
-                  exploreHintOption === undefined ? true : exploreHintOption,
-                  reducedMotion,
-                  {
-                      click: () => clickingItself,
-                      leave: () =>
-                          clickingItself || performance.now() < hintScriptedLeaveGraceUntil,
-                  },
-              );
+                root,
+                exploreHintOption === undefined ? true : exploreHintOption,
+                reducedMotion,
+                {
+                    click: () => clickingItself,
+                    leave: () =>
+                        clickingItself || performance.now() < hintScriptedLeaveGraceUntil,
+                },
+            );
 
     function cancelDelay(): void {
+
         if (!delayTimerId) return;
         clearTimeout(delayTimerId);
         delayTimerId = 0;
+
     }
 
     function scheduleDelay(): void {
+
         if (delayElapsed || delayMs <= 0 || delayTimerId || aside || destroyed || reducedMotion) return;
 
         delayTimerId = window.setTimeout(() => {
+
             delayTimerId = 0;
             delayElapsed = true;
             syncViewportPlayback();
+
         }, delayMs);
+
     }
 
     function play(): void {
+
         if (!delayElapsed && delayMs > 0) return;
         if (playing || aside || destroyed || reducedMotion) return;
 
@@ -587,18 +728,22 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         cursor.classList.add('is-visible');
         last = performance.now();
         rafId = requestAnimationFrame(frame);
+
     }
 
     function pause(): void {
+
         if (!delayElapsed && delayMs > 0 && !aside && !destroyed) return;
         playing = false;
         cursor.classList.remove('is-visible');
         cancelAnimationFrame(rafId);
         pointer.leave();
         stillHovered = false;
+
     }
 
     function stepAside(): void {
+
         if (aside) return;
         aside = true;
         cancelDelay();
@@ -608,28 +753,38 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         setShownPressed(null);
         shownPressing = false;
         shownRinging = false;
+
     }
 
     /** Keep scripted `.click()` inside the mock from reaching window listeners (e.g. docs search). */
     const stopScriptedClickBubble = (e: Event): void => {
+
         if (clickingItself) e.stopPropagation();
+
     };
 
     const onClick = (e: Event): void => {
+
         if (destroyed) return;
         if (clickingItself) return;
 
         const target = e.target instanceof Element ? e.target : null;
         const hit =
-            target !== null &&
-            clickTargets.some((selector) => {
+            target !== null
+            && clickTargets.some((selector) => {
+
                 try {
+
                     const el = target.closest(selector);
 
                     return el !== null && root.contains(el);
+
                 } catch {
+
                     return false;
+
                 }
+
             });
 
         stepAside();
@@ -639,79 +794,115 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         const targets = new Set<Element>();
 
         for (const selector of clickTargets) {
+
             root.querySelectorAll(selector).forEach((el) => targets.add(el));
+
         }
         targets.forEach((el) => el.classList.add('is-hint'));
         setTimeout(() => targets.forEach((el) => el.classList.remove('is-hint')), HINT_MS);
+
     };
 
-    const syncViewportPlayback = (): void => {
+    function syncViewportPlayback(): void {
+
         if (reducedMotion) {
+
             holdStill();
             return;
+
         }
 
         if (document.hidden || resizing) {
+
             cancelDelay();
             pause();
             hint?.retract();
             return;
+
         }
 
         const eligible = meetsViewportVisibility(root, visibility) && canPlay();
 
         if (!eligible) {
+
             cancelDelay();
             pause();
             hint?.retract();
             return;
+
         }
 
         if (!delayElapsed && delayMs > 0) {
+
             playing = false;
             cursor.classList.remove('is-visible');
             cancelAnimationFrame(rafId);
             scheduleDelay();
             return;
+
         }
 
         play();
-    };
+
+    }
 
     const scheduleSyncViewportPlayback = (): void => {
+
         if (viewportSyncQueued) return;
         viewportSyncQueued = true;
         viewportSyncRafId = requestAnimationFrame(() => {
+
             viewportSyncQueued = false;
             viewportSyncRafId = 0;
             syncViewportPlayback();
+
         });
+
     };
 
     const onResize = (): void => {
+
         resizing = true;
         pause();
         resizeGeneration += 1;
         const generation = resizeGeneration;
+
         cancelAnimationFrame(resizeQuietRafOuter);
         cancelAnimationFrame(resizeQuietRafInner);
         resizeQuietRafOuter = requestAnimationFrame(() => {
+
             resizeQuietRafOuter = 0;
             resizeQuietRafInner = requestAnimationFrame(() => {
+
                 resizeQuietRafInner = 0;
                 if (generation !== resizeGeneration) return;
                 resizing = false;
                 scheduleSyncViewportPlayback();
+
             });
+
         });
+
     };
 
     const onVisibilityChange = (): void => {
+
         if (document.hidden) pause();
         else syncViewportPlayback();
+
     };
 
+    const observer = new IntersectionObserver(
+        () => {
+
+            syncViewportPlayback();
+
+        },
+        {threshold: [...new Set([0, visibility, 1])]},
+    );
+
     function destroy(): void {
+
         if (destroyed) return;
         destroyed = true;
         cancelDelay();
@@ -740,28 +931,25 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         root.classList.remove('busker', 'is-aside');
         cursor.classList.remove('is-visible', 'is-pressing', 'is-ringing');
         if (cursorOwned) cursor.remove();
+
     }
 
     rewriteDocumentHoverRules();
     root.addEventListener('click', stopScriptedClickBubble);
 
     if (clickTargets.length) {
+
         for (const selector of clickTargets) {
+
             root.querySelectorAll(selector).forEach((el) => el.classList.add('is-interactive'));
+
         }
         root.addEventListener('click', onClick);
+
     }
 
     draw();
     root.classList.add('busker');
-
-    const observer = new IntersectionObserver(
-        () => {
-            syncViewportPlayback();
-        },
-        {threshold: [...new Set([0, visibility, 1])]},
-    );
-
     observer.observe(root);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('scroll', scheduleSyncViewportPlayback, {passive: true});
@@ -772,9 +960,12 @@ export function busk(root: HTMLElement, routine: Routine): Busker {
         play,
         pause,
         retractExploreHint(): void {
+
             hint?.retract();
+
         },
         stepAside,
         destroy,
     };
+
 }

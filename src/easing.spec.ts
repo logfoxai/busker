@@ -19,7 +19,9 @@ test('cubicBezierEasingCached: matches exact curve on sample points', (assert) =
     const cached = cubicBezierEasingCached(DEFAULT_EASING);
 
     for (const t of [0, 0.08, 0.25, 0.5, 0.75, 0.92, 1]) {
+
         assert.equal(Math.abs(cached(t) - exact(t)) < 0.002, true);
+
     }
 
 });

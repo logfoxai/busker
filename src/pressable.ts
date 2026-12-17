@@ -11,6 +11,7 @@ const BUSKER_MENU = '[data-busker-menu]';
  * Returns null for opt-out targets and plain inline links.
  */
 export function pressableElement(el: HTMLElement): HTMLElement | null {
+
     if (el.matches(NOT_PRESSABLE)) return null;
 
     if (el.closest(BUSKER_MENU)) return null;
@@ -18,12 +19,17 @@ export function pressableElement(el: HTMLElement): HTMLElement | null {
     const candidate = el.closest<HTMLElement>(PRESSABLE);
 
     if (candidate) {
+
         return candidate.matches(NOT_PRESSABLE) ? null : candidate;
+
     }
 
     if (el.getAttribute('role') === 'button' && el.classList.contains('is-interactive')) {
+
         return el.matches(NOT_PRESSABLE) ? null : el;
+
     }
 
     return null;
+
 }
